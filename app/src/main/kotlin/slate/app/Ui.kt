@@ -295,9 +295,9 @@ private fun Home(s: Slate, onScan: () -> Unit, onShare: () -> Unit, onShareDrift
 
         title("Sound of the clap")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(ClapSound.TONE_1K to "1 kHz", ClapSound.TONE_3K to "3 kHz", ClapSound.SWEEP to "2–4 kHz, rising").forEach { (k, t) -> FilterChip(s.sound == k, { s.chooseSound(k) }, { Text(t) }, enabled = !v.recording) }
+            listOf(ClapSound.TONE_1K to "1 kHz", ClapSound.TONE_3K to "3 kHz", ClapSound.SWEEP to "2–4 kHz, rising", ClapSound.CLAPPER to "Classic clapper").forEach { (k, t) -> FilterChip(s.sound == k, { s.chooseSound(k) }, { Text(t) }, enabled = !v.recording) }
         }
-        Text("3 kHz carries best from most phones. Try the rising sound if the others are not heard. A tap plays it, so it is locked while the recorder is recording.", color = dim, fontSize = 14.sp)
+        Text("If the camera does not hear 1 kHz well, try 3 kHz, which most phones play louder, or the rising sound. A tap plays it, so it is locked while the recorder is recording.", color = dim, fontSize = 14.sp)
 
         title("Frame rate")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

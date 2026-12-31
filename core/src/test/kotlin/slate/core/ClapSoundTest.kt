@@ -15,7 +15,14 @@ class ClapSoundTest {
         assertEquals(2125.0, hz(s, 0, 10), 60.0); assertEquals(3000.0, hz(s, 35, 45), 60.0); assertEquals(3875.0, hz(s, 70, 79), 60.0)
     }
 
-    @Test fun tones() { assertEquals(1000.0, hz(ClapSound.TONE_1K.samples(), 5, 75), 5.0); assertEquals(3000.0, hz(ClapSound.TONE_3K.samples(), 5, 75), 5.0); assertEquals(ClapSound.TONE_3K, ClapSound.DEFAULT) }
+    @Test fun tones() { assertEquals(1000.0, hz(ClapSound.TONE_1K.samples(), 5, 75), 5.0); assertEquals(3000.0, hz(ClapSound.TONE_3K.samples(), 5, 75), 5.0); assertEquals(ClapSound.TONE_1K, ClapSound.DEFAULT) }
+
+    @Test fun clapperStartsHardAndDiesAway() {
+        val s = ClapSound.CLAPPER.samples(); fun peak(a: Int, b: Int) = (a * 48 until b * 48).maxOf { abs(s[it].toInt()) }
+        assertContentEquals(s, ClapSound.CLAPPER.samples(), "the same every time")
+        assertTrue(s.indexOfFirst { abs(it.toInt()) > 16_000 } < 48, "half strength within 1 ms"); assertEquals(peak(0, 80), peak(0, 2), "strongest at the start")
+        assertTrue(peak(20, 40) < 8_000); assertTrue(peak(60, 80) < 800)
+    }
 
     @Test fun loudWithoutClicks() = ClapSound.entries.forEach {
         val s = it.samples(); assertTrue(s.maxOf { v -> abs(v.toInt()) } in 24_000..32_000, "$it"); assertEquals(0, s.first()); assertEquals(0, s.last())

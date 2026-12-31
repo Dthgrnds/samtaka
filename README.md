@@ -60,7 +60,7 @@ The daily check can be turned off. [Privacy](https://samtaka.app/privacy)
 
 ## The clap
 
-A tone of 80 ms from the built-in speaker: 3 kHz, 1 kHz or rising from 2 to 4 kHz. The phone needs some time before the
+A sound of 80 ms from the built-in speaker: 1 kHz, 3 kHz, rising from 2 to 4 kHz, or a classic clapper. The phone needs some time before the
 sound is heard. The app measures it at every clap, and the flash and the frozen timecode belong to the moment of the
 sound, not of the press. The first clap uses a common value, 60 ms. Claps are listed with timecode, error, scene, take and date.
 

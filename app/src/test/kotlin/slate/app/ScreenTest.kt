@@ -61,7 +61,7 @@ class ScreenTest {
     }
 
     @Test fun soundIsChosenAndLockedWhileRecording() {
-        connect(); feed(5000); show(); assertEquals(ClapSound.TONE_3K, s.sound)
+        connect(); feed(5000); show(); assertEquals(ClapSound.TONE_1K, s.sound); s.chooseSound(ClapSound.CLAPPER); frames(); rule.onNodeWithText("Classic clapper").assertIsSelected(); shot("sounds")
         rule.onNodeWithText("2–4 kHz, rising").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); assertEquals(ClapSound.SWEEP, s.sound)
         assertEquals("remembered", ClapSound.SWEEP, Slate(ApplicationProvider.getApplicationContext<Application>()).sound)
         repeat(4) { s.onFrame(Frame.of(0x92, 1), BleLink.clock()); s.onFrame(Frame.of(0x86, 0, 0, it, 0, 0, 0), BleLink.clock()) }; assertTrue(s.heard.recording(BleLink.clock()))

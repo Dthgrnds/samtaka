@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "version": "0.5.2",
+  "versionCode": 8,
+  "version": "0.5.3",
   "url": "https://samtaka.app/beta/",
   "news": {
-    "en": "The app asks before it looks for updates."
+    "en": "1 kHz is the usual sound of the clap, and there is a classic clapper. The app asks before it looks for updates."
   }
 }
