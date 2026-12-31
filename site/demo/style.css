@@ -1,0 +1,20 @@
+/* Tilvik: paper, ink, brass. Same look as liuku.app/emulator. */
+:root{--paper:#f3f1ec;--ink:#0a0a0a;--soft:#444;--brass:#c8a87a;--rule:#d8d4cc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;color:var(--ink);font:17px/1.55 system-ui,sans-serif;background:var(--paper) url(pattern.svg) 0 0/240px 208px}
+header{display:flex;align-items:center;gap:14px;margin:0 clamp(16px,3vw,32px);padding:16px 0 12px;border-bottom:2px solid var(--ink)}
+header .mark{flex:none;width:47px;text-align:center;font:600 10px/1 system-ui;letter-spacing:.16em;text-indent:.16em;color:#666}
+.mark svg{display:block;color:var(--ink);margin:0 0 6px;width:47px;height:54px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.name{flex:1;margin:0 0 12px}.story{margin:0;font-size:15px;line-height:1.35;font-style:italic;color:var(--soft)}@media(max-width:560px){header{align-items:flex-start}header nav a{min-height:36px}}
+.word{margin:0 0 7px;font:700 34px/1 system-ui;letter-spacing:-2px}.word a{color:inherit;text-decoration:none}
+header nav{margin-bottom:16px}
+a{color:inherit;text-underline-offset:3px}
+nav a{display:inline-flex;align-items:center;min-height:46px;font-weight:600}
+main{max-width:1080px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+h1{font:700 clamp(32px,5vw,50px)/1.06 system-ui;letter-spacing:-1.5px;margin:0 0 14px;text-wrap:balance}
+h2{font:700 27px/1.15 system-ui;letter-spacing:-.6px;margin:0 0 10px}
+p{margin:0 0 14px;max-width:66ch}
+:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+footer{margin:64px clamp(16px,3vw,32px) 0;padding:18px 0 40px;border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:4px 28px;color:var(--soft);font-size:15px}
+footer p{flex:1 1 320px;margin:12px 0}
+.demo{display:inline-block;margin:18px 0 0;padding:4px 12px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;font-size:15px;font-weight:600}

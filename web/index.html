@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Samtaka emulator</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#c9ccd0;color:#111;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:20px 16px 40px;display:grid;gap:24px}
+h1{font-size:28px;line-height:1.1;margin:0}h2{font-size:19px;margin:0 0 10px}p{margin:0;max-width:68ch}
+.top{display:grid;gap:8px}
+.stage{display:grid;place-items:center}
+.device{background:#111;border-radius:26px;padding:12px;width:100%;container-type:inline-size}
+.device.land{max-width:900px}.device.port{max-width:350px}.device.tab{max-width:1000px}
+.slate{--ink:#fff;--bg:#000;background:var(--bg);color:var(--ink);border-radius:14px;overflow:hidden;display:grid;font-family:Roboto,system-ui,sans-serif;user-select:none;touch-action:manipulation}
+.slate.flash,.slate.white{--ink:#000;--bg:#fff}.slate.white.flash{--ink:#fff;--bg:#000}
+.land .slate{aspect-ratio:19.5/9;grid-template:9% 1fr 9%/1fr 18%}.tab .slate{aspect-ratio:16/10;grid-template:7% 1fr 7%/1fr 14%}
+.port .slate{aspect-ratio:9/19.5;grid-template:1fr 24%/9% 1fr 9%}
+.zebra{background:repeating-linear-gradient(135deg,var(--ink) 0 3cqw,var(--bg) 3cqw 6cqw);grid-column:1/-1}
+.port .zebra{grid-column:1;grid-row:1/-1;background:repeating-linear-gradient(135deg,var(--ink) 0 6cqw,var(--bg) 6cqw 12cqw)}.port .zebra+.body+.clap+.zebra{grid-column:3}
+.port .body{grid-column:2;grid-row:1}.port .clap{grid-column:2;grid-row:2}
+.body{display:flex;flex-direction:column;justify-content:space-evenly;padding:0 2.5cqw}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:.6cqw 2cqw}
+.fields span{display:block;opacity:.75;font-size:max(11px,1.7cqw)}.fields b{display:block;font-size:3.6cqw;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.port .fields b{font-size:7.5cqw}.fields div:nth-child(n+4) b{font-size:2.2cqw}.port .fields div:nth-child(n+4) b{font-size:4.2cqw}
+.tc{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.05;font-size:12.4cqw;text-align:center}.tab .tc{font-size:13cqw}.port .tc{font-size:12.2cqw}
+.state{display:flex;align-items:center;gap:2cqw;font-weight:700;font-size:max(13px,2cqw);line-height:1.25}
+.err{flex:none;background:var(--c);color:#000;border-radius:.4em;padding:.1em .4em;font-weight:900;font-size:max(22px,3.6cqw);white-space:nowrap;font-variant-numeric:tabular-nums}
+.err small{font-size:.5em;margin:0;text-align:center;line-height:1.2}.film{display:inline-flex;align-items:center;gap:.4em}.film b{border:2px solid;border-radius:4px;padding:.45em .5em;font-size:13px;line-height:1;background:linear-gradient(90deg,var(--ink) 50%,#0000 50%) 2px 2px/7px 3px repeat-x,linear-gradient(90deg,var(--ink) 50%,#0000 50%) 2px calc(100% - 2px)/7px 3px repeat-x}.film svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.film.bad svg{stroke:#ff4a3d}
+.logo{position:absolute;left:0;bottom:0;padding:0 0 4px 8px;font-weight:900;font-size:17px;line-height:1;letter-spacing:-.05em;pointer-events:none;color:var(--ink)}.logo span{display:block;font-size:11px;font-weight:400;letter-spacing:0;opacity:.7;margin-top:2px}.slate{position:relative}.land .logo,.tab .logo{bottom:9%}.port .logo{left:9%}.port .clap{margin-bottom:40px}.land .body,.tab .body{padding-bottom:26px}
+.word{display:flex;justify-content:space-between;align-items:start;gap:16px}.word .logo{position:static;color:#111;font-size:22px;padding:4px 0 0}
+#report{border:1px solid #111;border-radius:10px;padding:12px 14px;margin-top:12px}#report p{font-weight:700;margin-bottom:6px}#report:empty{display:none}
+.clap{margin:1.2cqw;background:none;border:2px solid var(--ink);border-radius:14px;color:var(--ink);font:900 max(20px,3.2cqw) system-ui;cursor:pointer}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px}
+.lcd{background:#0d1a2b;color:#dff1ff;border-radius:8px;padding:12px 16px;font-size:clamp(26px,8vw,38px);font-weight:700;font-variant-numeric:tabular-nums}
+label{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:12px;font-weight:600}
+label input,label select{grid-column:1/-1;width:100%;min-height:44px;font:16px system-ui}input[type=range]{accent-color:#111}
+input:not([type=range]),select{border:1px solid #555;border-radius:8px;padding:0 10px;background:#fff;color:#111}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #111;background:none;color:#111;font:600 15px system-ui;cursor:pointer}.row button[aria-pressed=true]{background:#111;color:#fff}
+:focus-visible{outline:3px solid #0a56d8;outline-offset:2px}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0;font-variant-numeric:tabular-nums}dd{margin:0;text-align:right;font-weight:700}.sum{border-top:1px solid #111;padding-top:5px;font-weight:700}
+canvas{width:100%;height:130px;display:block;margin-top:12px}ol{margin:0;padding-left:22px;font-variant-numeric:tabular-nums}
+small{font-size:14px;display:block;margin-top:8px}[hidden]{display:none}
+</style></head><body><main>
+<div class="top"><div class="word"><h1>Samtaka emulator</h1><div class="logo"><svg viewBox="78.74 636.00 866.52 168.49" role="img" aria-label="samtaka" style="height:.78em;width:auto;display:block;fill:currentColor;stroke:none"><path fill-rule="evenodd" d="M 80.4 715.68 C 80.4 690.78 100.32 676.67 131.86 676.67 C 163.4 676.67 183.32 690.78 184.98 715.68 L 151.78 715.68 C 150.12 705.72 143.48 700.74 131.86 700.74 C 120.24 700.74 114.43 705.72 114.43 712.36 C 114.43 719 118.58 722.32 131.86 724.81 L 151.78 728.96 C 176.68 733.94 186.64 743.9 186.64 763.82 C 186.64 788.72 165.06 804.49 131.86 804.49 C 98.66 804.49 80.4 790.38 78.74 765.48 L 113.6 765.48 C 115.26 775.44 121.9 780.42 133.52 780.42 C 145.14 780.42 151.78 775.44 151.78 768.8 C 151.78 762.16 146.8 758.84 135.18 757.18 L 113.6 752.2 C 92.02 747.22 80.4 735.6 80.4 715.68 Z M 196.932 717.34 C 198.592 692.44 218.512 676.67 251.712 676.67 C 286.572 676.67 306.492 692.44 306.492 720.66 L 306.492 802 L 271.632 802 L 271.632 785.4 C 264.992 797.02 251.712 804.49 235.112 804.49 C 210.212 804.49 195.272 790.38 195.272 767.14 C 195.272 743.9 211.872 730.62 243.412 728.96 L 269.972 727.3 L 269.972 719 C 269.972 709.04 263.332 704.06 251.712 704.06 C 240.092 704.06 233.452 709.04 231.792 717.34 Z M 269.972 747.22 L 250.052 748.88 C 236.772 750.54 231.792 755.52 231.792 763.82 C 231.792 772.12 238.432 777.1 248.392 777.1 C 260.012 777.1 269.972 768.8 269.972 757.18 Z M 318.112 679.16 L 352.972 679.16 L 352.972 697.42 C 359.612 684.14 371.232 676.67 387.832 676.67 C 404.432 676.67 416.052 684.14 421.032 699.08 C 427.672 684.14 442.612 676.67 459.212 676.67 C 484.112 676.67 497.392 692.44 497.392 719 L 497.392 802 L 460.872 802 L 460.872 728.96 C 460.872 715.68 455.892 707.38 444.272 707.38 C 432.652 707.38 426.012 715.68 426.012 728.96 L 426.012 802 L 389.492 802 L 389.492 727.3 C 389.492 714.02 382.852 707.38 372.892 707.38 C 361.272 707.38 354.632 717.34 354.632 728.96 L 354.632 802 L 318.112 802 Z M 519.802 649.28 L 556.322 649.28 L 556.322 679.16 L 579.562 679.16 L 579.562 707.38 L 556.322 707.38 L 556.322 758.84 Q 556.322 773.78 569.602 773.78 L 579.562 773.78 L 579.562 802 Q 571.262 803.66 559.642 803.66 C 531.422 803.66 519.802 793.7 519.802 767.14 L 519.802 707.38 L 504.862 707.38 L 504.862 679.16 L 519.802 679.16 Z M 588.194 717.34 C 589.854 692.44 609.774 676.67 642.974 676.67 C 677.834 676.67 697.754 692.44 697.754 720.66 L 697.754 802 L 662.894 802 L 662.894 785.4 C 656.254 797.02 642.974 804.49 626.374 804.49 C 601.474 804.49 586.534 790.38 586.534 767.14 C 586.534 743.9 603.134 730.62 634.674 728.96 L 661.234 727.3 L 661.234 719 C 661.234 709.04 654.594 704.06 642.974 704.06 C 631.354 704.06 624.714 709.04 623.054 717.34 Z M 661.234 747.22 L 641.314 748.88 C 628.034 750.54 623.054 755.52 623.054 763.82 C 623.054 772.12 629.694 777.1 639.654 777.1 C 651.274 777.1 661.234 768.8 661.234 757.18 Z M 709.374 636 L 745.894 636 L 745.894 725.64 L 747.554 725.64 L 785.734 679.16 L 827.234 679.16 L 782.414 730.62 L 828.894 802 L 785.734 802 L 755.854 755.52 L 745.894 767.14 L 745.894 802 L 709.374 802 Z M 835.7 717.34 C 837.36 692.44 857.28 676.67 890.48 676.67 C 925.34 676.67 945.26 692.44 945.26 720.66 L 945.26 802 L 910.4 802 L 910.4 785.4 C 903.76 797.02 890.48 804.49 873.88 804.49 C 848.98 804.49 834.04 790.38 834.04 767.14 C 834.04 743.9 850.64 730.62 882.18 728.96 L 908.74 727.3 L 908.74 719 C 908.74 709.04 902.1 704.06 890.48 704.06 C 878.86 704.06 872.22 709.04 870.56 717.34 Z M 908.74 747.22 L 888.82 748.88 C 875.54 750.54 870.56 755.52 870.56 763.82 C 870.56 772.12 877.2 777.1 887.16 777.1 C 898.78 777.1 908.74 768.8 908.74 757.18 Z"/></svg><span>@VERSION@</span></div></div>
+<p>The recorder and its Bluetooth link are simulated. The slate only knows what arrives over the link, and uses the same clock as the Android app. Press the slate's button, or the space bar, to clap.</p>
+<div class="row" id="views"><button data-v="land">Phone</button><button data-v="port">Phone upright</button><button data-v="tab">Tablet</button></div></div>
+<div class="stage"><div class="device land" id="device"><div class="slate" id="slate">
+<div class="zebra"></div>
+<div class="body"><div class="fields" id="fields"></div><div class="tc" id="tc">--:--:--:--</div>
+<div class="state"><span class="err" id="err">– ms</span><div><div id="state"></div><span class="film" id="film" role="img"></span></div></div></div>
+<button class="clap" id="clap">CLAP</button><div class="zebra"></div><div class="logo"><svg viewBox="78.74 636.00 866.52 168.49" role="img" aria-label="samtaka" style="height:.78em;width:auto;display:block;fill:currentColor;stroke:none"><path fill-rule="evenodd" d="M 80.4 715.68 C 80.4 690.78 100.32 676.67 131.86 676.67 C 163.4 676.67 183.32 690.78 184.98 715.68 L 151.78 715.68 C 150.12 705.72 143.48 700.74 131.86 700.74 C 120.24 700.74 114.43 705.72 114.43 712.36 C 114.43 719 118.58 722.32 131.86 724.81 L 151.78 728.96 C 176.68 733.94 186.64 743.9 186.64 763.82 C 186.64 788.72 165.06 804.49 131.86 804.49 C 98.66 804.49 80.4 790.38 78.74 765.48 L 113.6 765.48 C 115.26 775.44 121.9 780.42 133.52 780.42 C 145.14 780.42 151.78 775.44 151.78 768.8 C 151.78 762.16 146.8 758.84 135.18 757.18 L 113.6 752.2 C 92.02 747.22 80.4 735.6 80.4 715.68 Z M 196.932 717.34 C 198.592 692.44 218.512 676.67 251.712 676.67 C 286.572 676.67 306.492 692.44 306.492 720.66 L 306.492 802 L 271.632 802 L 271.632 785.4 C 264.992 797.02 251.712 804.49 235.112 804.49 C 210.212 804.49 195.272 790.38 195.272 767.14 C 195.272 743.9 211.872 730.62 243.412 728.96 L 269.972 727.3 L 269.972 719 C 269.972 709.04 263.332 704.06 251.712 704.06 C 240.092 704.06 233.452 709.04 231.792 717.34 Z M 269.972 747.22 L 250.052 748.88 C 236.772 750.54 231.792 755.52 231.792 763.82 C 231.792 772.12 238.432 777.1 248.392 777.1 C 260.012 777.1 269.972 768.8 269.972 757.18 Z M 318.112 679.16 L 352.972 679.16 L 352.972 697.42 C 359.612 684.14 371.232 676.67 387.832 676.67 C 404.432 676.67 416.052 684.14 421.032 699.08 C 427.672 684.14 442.612 676.67 459.212 676.67 C 484.112 676.67 497.392 692.44 497.392 719 L 497.392 802 L 460.872 802 L 460.872 728.96 C 460.872 715.68 455.892 707.38 444.272 707.38 C 432.652 707.38 426.012 715.68 426.012 728.96 L 426.012 802 L 389.492 802 L 389.492 727.3 C 389.492 714.02 382.852 707.38 372.892 707.38 C 361.272 707.38 354.632 717.34 354.632 728.96 L 354.632 802 L 318.112 802 Z M 519.802 649.28 L 556.322 649.28 L 556.322 679.16 L 579.562 679.16 L 579.562 707.38 L 556.322 707.38 L 556.322 758.84 Q 556.322 773.78 569.602 773.78 L 579.562 773.78 L 579.562 802 Q 571.262 803.66 559.642 803.66 C 531.422 803.66 519.802 793.7 519.802 767.14 L 519.802 707.38 L 504.862 707.38 L 504.862 679.16 L 519.802 679.16 Z M 588.194 717.34 C 589.854 692.44 609.774 676.67 642.974 676.67 C 677.834 676.67 697.754 692.44 697.754 720.66 L 697.754 802 L 662.894 802 L 662.894 785.4 C 656.254 797.02 642.974 804.49 626.374 804.49 C 601.474 804.49 586.534 790.38 586.534 767.14 C 586.534 743.9 603.134 730.62 634.674 728.96 L 661.234 727.3 L 661.234 719 C 661.234 709.04 654.594 704.06 642.974 704.06 C 631.354 704.06 624.714 709.04 623.054 717.34 Z M 661.234 747.22 L 641.314 748.88 C 628.034 750.54 623.054 755.52 623.054 763.82 C 623.054 772.12 629.694 777.1 639.654 777.1 C 651.274 777.1 661.234 768.8 661.234 757.18 Z M 709.374 636 L 745.894 636 L 745.894 725.64 L 747.554 725.64 L 785.734 679.16 L 827.234 679.16 L 782.414 730.62 L 828.894 802 L 785.734 802 L 755.854 755.52 L 745.894 767.14 L 745.894 802 L 709.374 802 Z M 835.7 717.34 C 837.36 692.44 857.28 676.67 890.48 676.67 C 925.34 676.67 945.26 692.44 945.26 720.66 L 945.26 802 L 910.4 802 L 910.4 785.4 C 903.76 797.02 890.48 804.49 873.88 804.49 C 848.98 804.49 834.04 790.38 834.04 767.14 C 834.04 743.9 850.64 730.62 882.18 728.96 L 908.74 727.3 L 908.74 719 C 908.74 709.04 902.1 704.06 890.48 704.06 C 878.86 704.06 872.22 709.04 870.56 717.34 Z M 908.74 747.22 L 888.82 748.88 C 875.54 750.54 870.56 755.52 870.56 763.82 C 870.56 772.12 877.2 777.1 887.16 777.1 C 898.78 777.1 908.74 768.8 908.74 757.18 Z"/></svg><span>@VERSION@</span></div></div></div></div>
+<div class="panels">
+<section><h2>Recorder</h2><div class="lcd" id="lcd"></div>
+<label>Recorder's frame rate<select id="rate"></select></label>
+<label>Slate's frame rate<select id="own"><option value="">From the recorder</option></select></label>
+<label>Clock runs fast by <output id="ppmO"></output><input id="ppm" type="range" min="-30" max="30" value="8"></label>
+<div class="row"><button id="jam">Jump 1 hour</button><button id="jam2">Jump 10 frames</button></div></section>
+<section><h2>Bluetooth link</h2>
+<div class="row" style="margin-top:0"><button id="link" aria-pressed="true">Connected</button><button id="bad">Poor reception</button><button id="good">Good reception</button></div>
+<label>Shortest delay <output id="delayO"></output><input id="delay" type="range" min="2" max="60" value="8"></label>
+<label>Variation <output id="jitterO"></output><input id="jitter" type="range" min="0" max="200" value="25"></label>
+<label>Messages sent again <output id="lossO"></output><input id="loss" type="range" min="0" max="80" value="5"></label></section>
+<section><h2>Drift without the recorder</h2><p id="driftNow"></p><div class="row"><button id="off">Disconnect</button><button id="hour">Let 1 hour pass</button></div><div id="report" role="status"></div>
+<small>Set how fast the recorder's clock runs above. + means that the phone runs fast. ppm is millionths: 1 ppm is 3.6 ms an hour.</small></section>
+<section><h2>Error</h2><dl><dt>Radio delay</dt><dd id="e1"></dd><dt>Spread between messages</dt><dd id="e2"></dd><dt>Drift since the last message</dt><dd id="e3"></dd><dt>Correction in progress</dt><dd id="e4"></dd>
+<dt class="sum">Estimated by the slate</dt><dd class="sum" id="e5"></dd><dt>Actual, known only here</dt><dd id="e6"></dd></dl>
+<canvas id="graph" role="img" aria-label="Actual error inside the estimated limits, last 30 seconds"></canvas><small>Line: actual error. Grey: the slate's estimate. Last 30 seconds. A real recorder also has a delay of its own, which the slate cannot see.</small></section>
+<section><h2>Sound of the clap</h2><div class="row" id="sounds" style="margin-top:0"><button data-s="0">1 kHz</button><button data-s="1">3 kHz</button><button data-s="2">2–4 kHz, rising</button></div>
+<small>3 kHz carries best from most phones. Try the rising sound if the others are not heard.</small>
+<label>Fine adjustment <output id="fineO"></output><input id="fine" type="range" min="-100" max="100" step="5" value="0"></label><small>Moves the slate's clock, if a test film shows that it is early or late.</small></section>
+<section><h2>Slate text</h2><div class="row" id="colours" style="margin-top:0"><button data-w="">Black slate</button><button data-w="1">White slate</button></div><div id="inputs"></div></section>
+<section><h2>Claps</h2><ol id="claps"></ol><small id="none">None yet.</small></section>
+</div></main>
+<script src="clock.js"></script>
+<script>{
+const $ = id => document.getElementById(id)
+const text = { Scene: '12A', Take: '3', Roll: 'A007', Production: 'Nordljus', Director: 'E. Lind', Camera: 'A' }
+let away = null, next = null, renewing = false, backAt = null, estimate = 0, skew = 0, wrong = false
+let sim, clock, linked = true, pongAt = null, pingAt = 0, frozen = null, clapAt = -1e9, flash = 0, history = [], heardAt = 0, audio
+const now = () => performance.now() + skew
+const own = () => $('own').value === '' ? sim.rate : RATES[$('own').value]
+RATES.forEach((r, i) => { $('rate').add(new Option(r.label, i, i === 2, i === 2)); $('own').add(new Option('Set by hand: ' + r.label, i)) })
+for (const k in text) {
+  const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('b')
+  s.textContent = k; b.textContent = text[k]; d.append(s, b); $('fields').append(d)
+  const l = document.createElement('label'), i = document.createElement('input')
+  i.id = 'f' + k; i.value = text[k]; i.oninput = () => { text[k] = i.value; b.textContent = i.value || '–' }; l.append(k, i); $('inputs').append(l)
+}
+function restart() {
+  const r = RATES[$('rate').value], t = now()
+  away = next = backAt = null; renewing = wrong = false; $('report').innerHTML = ''
+  sim = new SimRecorder(r, r.index(10, 0, 0, 0)); sim.base -= t; sim.nextSend = t
+  clock = new TcClock(own()); clock.calibrationMs = +$('fine').value; history = []; pongAt = null; frozen = null; read()
+}
+function read() {
+  sim.minDelay = +$('delay').value; sim.jitter = +$('jitter').value; sim.loss = $('loss').value / 100; sim.drift(now(), +$('ppm').value)
+  $('delayO').value = sim.minDelay + ' ms'; $('jitterO').value = sim.jitter + ' ms'; $('lossO').value = $('loss').value + ' %'; $('ppmO').value = sim.ppm + ' ppm'
+}
+const reception = (d, j, l) => { $('delay').value = d; $('jitter').value = j; $('loss').value = l; read() }
+for (const i of ['delay', 'jitter', 'loss', 'ppm']) $(i).oninput = read
+$('rate').onchange = $('own').onchange = restart
+$('good').onclick = () => reception(8, 25, 5); $('bad').onclick = () => reception(15, 160, 55)
+$('jam').onclick = () => sim.jam(3600000); $('jam2').onclick = () => sim.jam(10 * sim.rate.ms)
+$('link').onclick = $('off').onclick = () => {
+  linked = !linked; pongAt = null; backAt = null
+  if (linked) { renewing = clock.locked; next = null } else { away ||= clock.anchor(); renewing = false; next = null; $('report').innerHTML = '' }
+  $('link').textContent = linked ? 'Connected' : 'Disconnected'; $('off').textContent = linked ? 'Disconnect' : 'Connect again'; $('link').setAttribute('aria-pressed', linked)
+}
+$('hour').onclick = () => { if (!linked) { skew += 3600000; sim.silent(now()); history = [] } }
+const signed = (v, n) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(n)
+const lasts = ms => { const s = Math.floor(ms / 1000); return s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h ' + Math.floor(s / 60) % 60 + ' min' : Math.floor(s / 86400) + ' days ' + Math.floor(s / 3600) % 24 + ' h' }
+function report(d) {
+  const rows = [['Without contact', lasts(d.away)]]
+  if (!d.changed) {
+    rows.push(['Drift', `${signed(d.drift, 1)} ms, ±${d.uncertain.toFixed(1)}`], [`In frames at ${d.rate.label}`, `${signed(d.frames, 2)}, ±${(d.uncertain / d.rate.ms).toFixed(2)}`], ['Drift rate', `${signed(d.ppm, 2)} ppm, ±${d.ppmUncertain.toFixed(2)}`],
+      ['Per hour', `${signed(d.msPerHour, 1)} ms, ${signed(d.framesPerHour, 3)} frame`])
+    if (d.clear) rows.push(['One whole frame off after', lasts(d.msPerFrame)])
+    rows.push(["Slate's own estimate", `±${Math.ceil(estimate)} ms, ${Math.abs(d.drift) <= estimate ? 'was enough' : 'WAS TOO LOW'}`])
+  }
+  const head = d.changed ? "The recorder's timecode was changed meanwhile, so the drift could not be measured." : !d.clear ? `Less than ${Math.ceil(d.uncertain)} ms, too little to measure.` : `The phone's clock ran ${d.drift > 0 ? 'ahead' : 'behind'} by ${Math.abs(d.drift).toFixed(1)} ms.`
+  $('report').innerHTML = `<p>${head}</p><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` + (!d.changed && d.ppmUncertain > 2 ? `<small>For a drift rate within ±2 ppm, stay away for at least ${lasts(d.msForGoodResult)}.</small>` : '')
+}
+function heard(at, i) {
+  const r = own()
+  if (r !== sim.rate) { const [h, m, s, f] = sim.rate.text(i).split(/[:;]/).map(Number); if (f >= r.nominal) { wrong = true; return } i = r.index(h, m, s, f) }
+  if (backAt === null) { backAt = at; estimate = clock.error(at)?.total ?? 0 }
+  if (renewing) {
+    if (!next) { next = new TcClock(r); next.calibrationMs = clock.calibrationMs }
+    next.sample(at, i)
+    if (next.settled(at)) { clock = next; next = null; renewing = false }
+  } else clock.sample(at, i)
+  if (away && !renewing && clock.mature(at)) { const d = driftBetween(away, clock.anchor(), backAt); away = null; if (d && d.away >= 10000) report(d) }
+}
+const CHAIN = '<rect x="-1" y="8" width="13" height="8" rx="4" transform="rotate(-45 12 12)"/><rect x="12" y="8" width="13" height="8" rx="4" transform="rotate(-45 12 12)"/>'
+const SIGNS = { rec: CHAIN, held: CHAIN + '<path d="M4 4l16 16"/>', user: '<circle cx="12" cy="7.500" r="4.200"/><path d="M4 21a8 7 0 0 1 16 0"/>' }
+let filmed = ''
+function film() {
+  const by = $('own').value !== '' ? 'user' : linked ? 'rec' : 'held', bad = own() !== sim.rate, key = own().label + by + bad
+  if (key === filmed) return
+  filmed = key; $('film').className = 'film' + (bad ? ' bad' : '')
+  $('film').innerHTML = `<b>${own().label}</b><svg viewBox="0 0 24 24" aria-hidden="true">${SIGNS[by]}</svg>`
+  $('film').setAttribute('aria-label', `${own().label} frames per second, ${{ rec: 'from the recorder', held: 'from the recorder, which is not connected now', user: 'set by you' }[by]}`)
+}
+$('fine').oninput = () => { clock.calibrationMs = +$('fine').value; $('fineO').value = ($('fine').value > 0 ? '+' : '') + $('fine').value + ' ms' }; $('fineO').value = '0 ms'
+let sound = 1
+function beep() {
+  try {
+    audio ||= new AudioContext(); audio.resume()
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); g.gain.value = .5
+    if (sound < 2) o.frequency.value = [1000, 3000][sound]; else { o.frequency.setValueAtTime(2000, t); o.frequency.linearRampToValueAtTime(4000, t + .08) }
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .08)
+  } catch {}
+}
+const choose = n => { sound = n; for (const b of $('sounds').children) b.setAttribute('aria-pressed', +b.dataset.s === n) }
+$('sounds').onclick = e => { if (e.target.dataset.s) { choose(+e.target.dataset.s); beep() } }; choose(1)
+const colour = w => { $('slate').classList.toggle('white', !!w); for (const b of $('colours').children) b.setAttribute('aria-pressed', b.dataset.w === w) }
+$('colours').onclick = e => e.target.dataset.w !== undefined && colour(e.target.dataset.w); colour('')
+const view = v => { $('device').className = 'device ' + v; for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.v === v) }
+$('views').onclick = e => e.target.dataset.v && view(e.target.dataset.v)
+view(innerWidth < 600 ? 'port' : 'land')
+
+const ms = v => v.toFixed(1) + ' ms', limit = e => { const n = Math.ceil(e.total / clock.rate.ms * 100) / 100; return `±${Math.ceil(e.total)} ms · ${n >= 10 ? Math.ceil(n) : n.toFixed(2)} frame${n > 1 ? 's' : ''}` }
+function clap() {
+  const t = now()
+  if (t - clapAt < 800) return
+  clapAt = t
+  if (frozen) { frozen = null; return }
+  if (!clock.locked) return
+  frozen = { tc: clock.rate.text(clock.index(t)), err: limit(clock.error(t)) }; flash = t + 80
+  const li = document.createElement('li'); li.textContent = `${frozen.tc}  ${frozen.err}  ${text.Scene} / ${text.Take}`; $('claps').prepend(li); $('none').hidden = true
+  beep()
+}
+$('clap').onpointerdown = clap
+$('clap').onclick = e => { if (e.detail === 0) clap() } // keyboard
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); clap() } })
+
+function actual(t) {
+  const day = sim.rate.perDay * sim.rate.ms
+  let e = (clock.exact(t) - sim.truthMs(t)) % day
+  if (e > day / 2) e -= day; if (e < -day / 2) e += day
+  return e
+}
+function draw() {
+  const c = $('graph'), w = c.clientWidth, h = 130, d = devicePixelRatio || 1
+  if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = h * d }
+  const g = c.getContext('2d'), end = now(), top = Math.max(20, ...history.map(p => Math.min(200, p[2]))) * 1.15
+  const x = p => w - (end - p[0]) / 30000 * w, y = v => h / 2 - Math.max(-1, Math.min(1, v / top)) * h / 2
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h)
+  g.fillStyle = '#a4a9b0'; g.beginPath(); history.forEach(p => g.lineTo(x(p), y(p[2]))); [...history].reverse().forEach(p => g.lineTo(x(p), y(-p[2]))); g.fill()
+  g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); history.forEach(p => g.lineTo(x(p), y(p[1]))); g.stroke()
+  g.fillStyle = '#111'; g.font = '13px system-ui'; g.fillText('+' + Math.round(top) + ' ms', 4, 14); g.fillText('−' + Math.round(top) + ' ms', 4, h - 5)
+}
+let drawn = 0
+function tick() {
+  const t = now()
+  for (const [at, i] of sim.arrivals(t)) if (linked) heard(at, i)
+  if (linked) {
+    if (pongAt && pongAt <= t) { (next || clock).pong(pongAt); pongAt = null }
+    if (t > pingAt && !pongAt) { (next || clock).ping(t); pongAt = t + sim.delay() + sim.delay(); pingAt = t + 1000 }
+  }
+  const e = clock.error(t), shown = clock.locked ? clock.rate.text(clock.index(t)) : '--:--:--:--'
+  $('lcd').textContent = sim.rate.text(sim.truth(t)); $('tc').textContent = frozen ? frozen.tc : shown
+  $('slate').classList.toggle('flash', t < flash); $('clap').textContent = frozen ? 'RUN' : 'CLAP'
+  const free = clock.locked && t - clock.lastSampleAt > 2000
+  const [fig, part] = (frozen ? frozen.err : e ? limit(e) : '– ms').split(' · ')
+  if ($('err').dataset.t !== fig + part) { $('err').dataset.t = fig + part; $('err').innerHTML = fig + (part ? `<small>${part}</small>` : '') }
+  film(); $('hour').disabled = linked
+  $('driftNow').textContent = !linked ? 'Running by itself for ' + lasts(t - clock.lastSampleAt) + '. Connect again, and the drift is measured.' : away ? 'Measuring the drift. It takes about 12 seconds.' : 'Disconnect, let time pass, and connect again.'
+  $('err').style.setProperty('--c', !e || wrong || own() !== sim.rate || e.total > sim.rate.ms ? '#ff4a3d' : e.total > sim.rate.ms / 2 || !clock.settled(t) ? '#ffc02e' : '#39c463')
+  $('state').textContent = frozen ? 'Frozen' : !e ? 'No timecode' : own() !== sim.rate ? `The recorder is set to ${sim.rate.label}` : (free ? 'Running by itself, ' + lasts(t - clock.lastSampleAt) : clock.settled(t) ? 'In sync with the recorder' : 'Synchronising')
+  if (e) {
+    const a = actual(t); history.push([t, a, e.total]); while (t - history[0][0] > 30000) history.shift()
+    if (t - drawn > 200) { drawn = t; draw(); [e.radio, e.spread, e.drift, e.correcting].forEach((v, i) => $('e' + (i + 1)).textContent = ms(v)); $('e5').textContent = '±' + ms(e.total); $('e6').textContent = (a > 0 ? '+' : '') + ms(a) }
+  }
+  requestAnimationFrame(tick)
+}
+restart(); tick()
+}</script></body></html>

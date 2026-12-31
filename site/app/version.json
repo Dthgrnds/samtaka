@@ -1,0 +1,8 @@
+{
+  "versionCode": 7,
+  "version": "0.5.2",
+  "url": "https://samtaka.app/beta/",
+  "news": {
+    "en": "The app asks before it looks for updates."
+  }
+}
