@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
     private val permissions = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.all { it }) slate.scan() else slate.message = "Allow Nearby devices in Android settings to connect to the recorder."
+        if (r.values.all { it }) slate.scan() else slate.message = t("Allow Nearby devices in Android settings to connect to the recorder.")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -1,9 +1,9 @@
 {
-  "versionCode": 9,
-  "version": "0.6.0",
+  "versionCode": 10,
+  "version": "0.6.1",
   "url": "https://samtaka.app/beta/",
   "news": {
-    "en": "Choose how long and how loud the clap is. The slate has no BACK button: go back twice, or hold the name samtaka.",
-    "sv": "Välj hur långt och hur starkt klappljudet är. Klappan har ingen BACK-knapp: gå bakåt två gånger, eller håll på namnet samtaka."
+    "en": "The app starts in English. Swedish can be chosen near the bottom of the start screen.",
+    "sv": "Appen finns nu på svenska. Välj det under Language, långt ner på startsidan."
   }
 }

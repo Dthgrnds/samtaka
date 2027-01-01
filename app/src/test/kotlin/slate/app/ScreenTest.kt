@@ -39,6 +39,24 @@ class ScreenTest {
     private fun shot(n: String) { frames(); rule.onRoot().captureRoboImage("build/screens/$n.png") }
     private fun clap() { ShadowSystemClock.advanceBy(Duration.ofSeconds(1)); rule.onNodeWithContentDescription("Clap").performTouchInput { down(center); up() }; Snapshot.sendApplyNotifications() }
 
+    /** Every text in the code has its Swedish, with as many values in it. */
+    @Test fun everyTextIsTranslated() {
+        val used = java.io.File("src/main/kotlin/slate/app").listFiles()!!.filter { it.name != "Words.kt" }
+            .flatMap { f -> Regex("""\bt\((?:if \([^"]*\) )?"([^"]*)"(?: else "([^"]*)")?""").findAll(f.readText()).flatMap { it.groupValues.drop(1) }.filter(String::isNotEmpty) } + FIELDS + DriftReport.NOTE
+        org.junit.Assert.assertTrue("found ${used.size}", used.size > 110)
+        org.junit.Assert.assertEquals(emptyList<String>(), used.filter { it !in SWEDISH })
+        SWEDISH.forEach { (en, sv) -> org.junit.Assert.assertEquals(en, en.split("%s").size, sv.split("%s").size) }
+    }
+    /** English also on a Swedish phone, until Swedish is chosen. */
+    @Test @Config(qualifiers = "sv-w360dp-h2800dp-port-420dpi") fun chooseSwedish() {
+        connect(); feed(5000); show(); rule.onNodeWithText("In sync with the recorder").assertExists()
+        rule.onNodeWithText("Svenska").performClick(); frames()
+        rule.onNodeWithText("I synk med inspelaren").assertExists(); rule.onNodeWithText("Öppna klappan").assertExists(); shot("home-swedish")
+        org.junit.Assert.assertEquals("sv", ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("slate", 0).getString("language", null))
+        s.open = true; frames(); rule.onNodeWithText("Tagning").assertExists(); rule.onNodeWithContentDescription("Klappa").assertExists()
+        s.open = false; frames(); rule.onNodeWithText("English").performClick(); frames(); rule.onNodeWithText("Open the slate").assertExists()
+    }
+
     @Test fun home() { show(); shot("home-empty"); connect(); feed(5000); shot("home") }
 
     private fun slate(name: String) {

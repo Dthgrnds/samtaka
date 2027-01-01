@@ -71,6 +71,7 @@ small{font-size:14px;display:block;margin-top:8px}[hidden]{display:none}
 <small>If the camera does not hear 1 kHz well, try 3 kHz, which most phones play louder, or the rising sound. A longer sound is easier to hear.</small>
 <label>Fine adjustment <output id="fineO"></output><input id="fine" type="range" min="-100" max="100" step="5" value="0"></label><small>Moves the slate's clock, if a test film shows that it is early or late.</small></section>
 <section><h2>Slate text</h2><div class="row" id="colours" style="margin-top:0"><button data-w="">Black slate</button><button data-w="1">White slate</button></div><div id="inputs"></div></section>
+<section><h2>Language</h2><div class="row" id="langs" style="margin-top:0"><button aria-pressed="true">English</button><button aria-pressed="false">Svenska</button></div><small id="langNote">The app starts in English, whatever language the phone uses.</small></section>
 <section><h2>Claps</h2><ol id="claps"></ol><small id="none">None yet.</small></section>
 </div></main>
 <script src="clock.js"></script>
@@ -166,6 +167,7 @@ for (const [id, set, first] of [['lengths', n => toneMs = n, 80], ['volumes', n 
   $(id).onclick = e => { if (e.target.dataset.n) { pick(+e.target.dataset.n); beep() } }; pick(first)
 }
 const colour = w => { $('slate').classList.toggle('white', !!w); for (const b of $('colours').children) b.setAttribute('aria-pressed', b.dataset.w === w) }
+$('langs').onclick = e => { const b = e.target; if (b.tagName !== 'BUTTON') return; for (const x of $('langs').children) x.setAttribute('aria-pressed', x === b); $('langNote').textContent = b.textContent === 'Svenska' ? 'In the app, all texts are now in Swedish. This demo is only in English.' : 'The app starts in English, whatever language the phone uses.' }
 $('colours').onclick = e => e.target.dataset.w !== undefined && colour(e.target.dataset.w); colour('')
 const view = v => { $('device').className = 'device ' + v; for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.v === v) }
 $('views').onclick = e => e.target.dataset.v && view(e.target.dataset.v)

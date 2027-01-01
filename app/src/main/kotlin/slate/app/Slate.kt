@@ -29,6 +29,8 @@ val FIELDS = listOf("Production", "Scene", "Take", "Roll", "Director", "Camera")
 class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
     private val prefs = app.getSharedPreferences("slate", Context.MODE_PRIVATE)
     private val ble = BleLink(app, this)
+    init { language = prefs.getString("language", ENGLISH) ?: ENGLISH }
+    fun chooseLanguage(code: String) { language = code; message = null; prefs.edit().putString("language", code).apply(); updates.reread() }
     var updates = Updates(prefs, BuildConfig.VERSION_CODE, "Samtaka", "samtaka.app")
     private var sim: SimRecorder? = null
     private var job: Job? = null
@@ -121,19 +123,19 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
         // A blink of the contact says nothing about the clocks.
         if (d == null || d.awayMs < 10_000) return
         val time = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
-        val r = DriftReport(time, recorder?.second ?: "unknown", heard.external, d, estimate)
+        val r = DriftReport(time, recorder?.second ?: t("unknown"), heard.external, d, estimate)
         drifts.add(0, r); if (drifts.size > 50) drifts.removeAt(drifts.lastIndex)
         prefs.edit().putString("drifts", drifts.joinToString("\n", transform = DriftReport::line)).apply()
         note("DRIFT " + r.line())
     }
 
-    fun shareDrift(): Intent = Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Samtaka drift report")
-        .putExtra(Intent.EXTRA_TEXT, "Samtaka ${BuildConfig.VERSION_NAME}, ${android.os.Build.MODEL}\n${DriftReport.NOTE}\n\n" + drifts.joinToString("\n\n") { it.text() }), "Share drift report")
+    fun shareDrift(): Intent = Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, t("Samtaka drift report"))
+        .putExtra(Intent.EXTRA_TEXT, "Samtaka ${BuildConfig.VERSION_NAME}, ${android.os.Build.MODEL}\n${t(DriftReport.NOTE)}\n\n" + drifts.joinToString("\n\n") { it.text() }), t("Share drift report"))
 
     // --- Connection ---
 
     fun scan() {
-        if (!ble.bluetoothOn) { message = "Turn on Bluetooth to find the recorder."; return }
+        if (!ble.bluetoothOn) { message = t("Turn on Bluetooth to find the recorder."); return }
         found.clear(); message = null; scanning = true
         ble.startScan()
         job?.cancel(); job = viewModelScope.launch { delay(20_000); scanning = false; ble.stopScan() }
@@ -189,7 +191,7 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
         job?.cancel()
         job = viewModelScope.launch {
             launch { while (true) { delay(10_000); save() } }
-            launch { delay(6000); if (backAt == null) message = "Connected, but no timecode has arrived. Check that timecode is on in the recorder." }
+            launch { delay(6000); if (backAt == null) message = t("Connected, but no timecode has arrived. Check that timecode is on in the recorder.") }
             while (true) { ble.askRate(); delay(1000) }
         }
     }
@@ -197,7 +199,7 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
     override fun onClosed(error: String?) {
         if (link == Link.SIMULATED) return
         job?.cancel(); if (link == Link.CONNECTED) lost(); link = Link.NONE; renewing = false; next = null
-        if (error != null) message = if (clock?.locked == true) "$error The slate runs on by itself." else error
+        if (error != null) message = if (clock?.locked == true) error + " " + t("The slate runs on by itself.") else error
     }
     override fun onLog(direction: String, text: String) { if (!text.startsWith("83")) note("$direction $text") }
 
@@ -250,7 +252,7 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
         file.writeText("rate=${rate.label} known=$rateKnown calibration=$calibration ${android.os.Build.MODEL}\n" + log.joinToString("\n"))
         val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", file)
         return Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
-            .apply { clipData = ClipData.newRawUri(null, uri) }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share log")
+            .apply { clipData = ClipData.newRawUri(null, uri) }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), t("Share log"))
     }
 
     override fun onCleared() { ble.stopScan(); ble.disconnect() }

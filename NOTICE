@@ -1,0 +1,45 @@
+Samtaka was written from scratch, with knowledge from the projects below.
+None of them is connected with Samtaka or has approved it.
+
+The names and logos Liuku, Samtaka and Tilvik are not included in the license.
+Zoom, F8n Pro, F6 and BTA-1 are names of Zoom Corporation, which has nothing to
+do with this project.
+
+-------------------------------------------------------------------------------
+Zoom F8 BLE protocol notes, by Ashtry197
+https://github.com/Ashtry197/zoom-f8-ble-protocol
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Changed: shortened, corrected and added to after our own measurements on an
+F8n Pro, and turned into program code.
+
+-------------------------------------------------------------------------------
+F6-Remote (Zoom F6 with the BTA-1 adapter), by Lifo Suello
+https://github.com/LifoSuello/F6-Remote
+
+MIT License
+
+Copyright (c) 2026 Lifo Suello
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+The Android app contains AndroidX, Jetpack Compose and Kotlin libraries, under
+the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0

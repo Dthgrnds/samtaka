@@ -53,6 +53,10 @@ for about 12 seconds and reports:
 The slate can be black or white. The screen does not turn while the timecode is frozen. There is no button for leaving the slate: go back twice within
 4 seconds, or hold the name samtaka for a second.
 
+## Language
+
+The app starts in English, whatever language the phone uses. Swedish can be chosen near the bottom of the start screen.
+
 ## Updates
 
 The app looks for a newer version when you tap **Check for updates**, or once a day if you say yes when it asks. It only reads a version number
@@ -100,3 +104,9 @@ Green is less than half a frame, yellow less than one frame, red more or not kno
 - Tested phones: Google Pixel 8 Pro, Samsung Galaxy S22 5G and S9. The error has not been measured against a camera yet.
 - Does the recorder's timecode message carry the frame it is sent in, or an older one? The film test answers that.
 - No jam-sync by cable (LTC), no iOS, no Google Play key.
+
+## License
+
+Free to use, also on paid jobs, and free to change and share. **Nobody may sell it**, or a service that is mainly this app. In legal terms: MIT with the
+[Commons Clause](LICENSE). That makes the code open to read and use, but not "open source" in the strict sense. The names and logos Liuku, Samtaka and Tilvik are not
+included. Thanks to the projects in [NOTICE](NOTICE).

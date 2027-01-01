@@ -7,14 +7,13 @@ import androidx.compose.runtime.*
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
 import kotlin.concurrent.thread
 
 /** A version that can be downloaded. */
 data class Release(val code: Int, val version: String, val url: String, val news: String) {
     companion object {
         /** Reads the version file. Only a download over https from [host] is accepted. */
-        fun of(json: String, host: String, language: String = Locale.getDefault().language): Release? = runCatching {
+        fun of(json: String, host: String, language: String = "en"): Release? = runCatching {
             val o = JSONObject(json); val news = o.optJSONObject("news")
             Release(o.getInt("versionCode"), o.getString("version").take(20), o.getString("url"), news?.optString(language).orEmpty().ifEmpty { news?.optString("en").orEmpty() }.take(300))
         }.getOrNull()?.takeIf { it.url.startsWith("https://$host/") && it.code > 0 && it.version.isNotEmpty() }
@@ -40,7 +39,9 @@ class Updates(private val prefs: SharedPreferences, private val own: Int, app: S
     private var busy = false
 
     fun chooseAutomatic(on: Boolean) { automatic = on; answered = true; prefs.edit().putBoolean("updateAuto", on).apply() }
-    private fun newer(json: String?) = json?.let { Release.of(it, host) }?.takeIf { it.code > own }
+    private fun newer(json: String?) = json?.let { Release.of(it, host, prefs.getString("language", null) ?: "en") }?.takeIf { it.code > own }
+    /** After a change of language: the news comes in both. */
+    fun reread() { found = newer(prefs.getString("update", null)) }
 
     /** Nothing is said if this fails. */
     fun daily() { if (automatic && today() - prefs.getLong("updateAt", 0) !in 0 until DAY_MS) start(false) }

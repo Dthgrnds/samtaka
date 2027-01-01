@@ -66,16 +66,16 @@ class BleLink(private val context: Context, private val outer: Listener) {
             val name = result.scanRecord?.deviceName ?: result.device.name
             val ours = result.scanRecord?.serviceUuids?.any { u -> Zoom.SERVICES.any { it.service == u.uuid.toString() } } == true
             val named = name?.contains("F8", true) == true || name == "F6" || name?.contains("ZOOM", true) == true
-            if (ours || named) listener.onFound(result.device, name ?: "Zoom recorder")
+            if (ours || named) listener.onFound(result.device, name ?: t("Zoom recorder"))
         }
-        override fun onScanFailed(errorCode: Int) = listener.onScanFailed("Bluetooth scan failed (code $errorCode).")
+        override fun onScanFailed(errorCode: Int) = listener.onScanFailed(t("Bluetooth scan failed (code %s).", errorCode))
     }
 
     fun startScan() { main.post { scan() } }
 
     private fun scan() {
         endScan()
-        val s = adapter?.bluetoothLeScanner ?: return listener.onScanFailed("Bluetooth is off.")
+        val s = adapter?.bluetoothLeScanner ?: return listener.onScanFailed(t("Bluetooth is off."))
         scanner = s
         s.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCallback)
     }
@@ -95,7 +95,7 @@ class BleLink(private val context: Context, private val outer: Listener) {
         lastReceived = SystemClock.uptimeMillis()
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE,
             BluetoothDevice.PHY_LE_1M_MASK, main)
-        if (gatt == null) return listener.onClosed("Could not open a Bluetooth connection.")
+        if (gatt == null) return listener.onClosed(t("Could not open a Bluetooth connection."))
         main.postDelayed(watchdog, 1000)
     }
 
@@ -120,7 +120,7 @@ class BleLink(private val context: Context, private val outer: Listener) {
     private val watchdog = object : Runnable {
         override fun run() {
             val limit = if (write == null) 15_000 else 5_000
-            if (SystemClock.uptimeMillis() - lastReceived > limit) close("The recorder stopped responding.", true)
+            if (SystemClock.uptimeMillis() - lastReceived > limit) close(t("The recorder stopped responding."), true)
             else main.postDelayed(this, 1000)
         }
     }
@@ -198,9 +198,9 @@ class BleLink(private val context: Context, private val outer: Listener) {
             if (g !== gatt) return
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
-                if (!g.discoverServices()) close("Could not read the recorder's services.", true)
+                if (!g.discoverServices()) close(t("Could not read the recorder's services."), true)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                close("Connection lost (code $status).", true)
+                close(t("Connection lost (code %s).", status), true)
             }
         }
 
@@ -210,15 +210,15 @@ class BleLink(private val context: Context, private val outer: Listener) {
                 listener.onLog("GATT", "${s.uuid}: ${s.characteristics.joinToString { "${it.uuid}/${it.properties}" }}")
             }
             found = Zoom.SERVICES.firstOrNull { s -> g.getService(UUID.fromString(s.service))?.let { it.getCharacteristic(UUID.fromString(s.notify)) != null && it.getCharacteristic(UUID.fromString(s.write)) != null } == true }
-                ?: return close("This device is not a recorder that Samtaka knows.", true)
+                ?: return close(t("This device is not a recorder that Samtaka knows."), true)
             val notify = g.getService(UUID.fromString(found.service)).getCharacteristic(UUID.fromString(found.notify))
-            if (!subscribe(g, notify)) close("Could not subscribe to the recorder.", true)
+            if (!subscribe(g, notify)) close(t("Could not subscribe to the recorder."), true)
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
             if (g !== gatt) return
             if (d.characteristic.uuid.toString() == found.notify) {
-                if (status != BluetoothGatt.GATT_SUCCESS) return close("Subscribing failed (code $status).", true)
+                if (status != BluetoothGatt.GATT_SUCCESS) return close(t("Subscribing failed (code %s).", status), true)
                 val flow = g.getService(UUID.fromString(found.service))?.getCharacteristic(FLOW)
                 if (flow != null && subscribe(g, flow)) return // continue when this one is written
             }
