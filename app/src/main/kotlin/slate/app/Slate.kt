@@ -20,6 +20,9 @@ data class Clap(val timecode: String, val scene: String, val take: String, val e
     companion object { fun of(line: String) = line.split('\t').takeIf { it.size in 4..5 }?.let { Clap(it[0], it[1], it[2], it[3], it.getOrElse(4) { "" }) } }
 }
 
+/** Back must come twice within this time to leave the slate. */
+const val LEAVE_MS = 4000.0
+
 val FIELDS = listOf("Production", "Scene", "Take", "Roll", "Director", "Camera")
 
 /** All state of the app. Times are ms on [BleLink.clock]. */
@@ -41,7 +44,7 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
     /** When the clap's sound leaves the speaker. The picture is inverted at that moment. */
     var soundAt by mutableDoubleStateOf(-1e9); private set
     private val speaker = Speaker(app) { note(it) }
-    var sound by mutableStateOf(prefs.getString("sound", null).let { n -> ClapSound.entries.find { it.name == n } } ?: ClapSound.DEFAULT); private set
+    var tone by mutableStateOf(Tone.of(prefs.getString("sound", null), prefs.getInt("toneMs", 0), prefs.getInt("toneVolume", 0))); private set
     val claps = mutableStateListOf<Clap>().apply {
         prefs.getString("claps", "").orEmpty().lines().mapNotNull(Clap::of).forEach { add(it) }
     }
@@ -83,7 +86,7 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
     fun calibrate(ms: Int) { calibration = ms.coerceIn(-500, 500); clock?.calibrationMs = calibration.toDouble(); prefs.edit().putInt("calibration", calibration).apply() }
 
     /** Also plays it. Not while the recorder runs, as it would end up in the recording. */
-    fun chooseSound(v: ClapSound) { if (heard.recording(BleLink.clock())) return; sound = v; prefs.edit().putString("sound", v.name).apply(); speaker.play(v) }
+    fun chooseTone(v: Tone) { if (heard.recording(BleLink.clock())) return; tone = v; prefs.edit().putString("sound", v.sound.name).putInt("toneMs", v.ms).putInt("toneVolume", v.percent).apply(); speaker.play(v) }
 
     private fun checkRate() { if (clock != null && clock?.rate != rate) { clock = null; next = null; renewing = false; rateWrong = false; if (away?.rate != rate) away = null } }
 
@@ -224,13 +227,17 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
         val clap = Clap(c.rate.text(Math.floor(c.exact(now + delay) / c.rate.ms).toLong()), fields["Scene"].orEmpty(), fields["Take"].orEmpty(), errorText(now), java.time.LocalDate.now().toString())
         frozen = clap
         soundAt = now + delay
-        speaker.play(sound)
+        speaker.play(tone)
         claps.add(0, clap); if (claps.size > 200) claps.removeAt(claps.lastIndex)
         prefs.edit().putString("claps", claps.joinToString("\n", transform = Clap::line)).apply()
         note("CLAP %.2f %s".format(Locale.ROOT, now, clap))
     }
 
-    fun close() { open = false; frozen = null }
+    fun close() { open = false; frozen = null; leaving = null }
+    /** The slate has no button for leaving it. The phone's own back must be used twice, so that one slip does nothing. */
+    fun back(now: Double = BleLink.clock()) { if (leaving?.let { now - it < LEAVE_MS } == true) close() else leaving = now }
+    /** When back was last used on the slate. */
+    var leaving by mutableStateOf<Double?>(null); private set
 
     fun errorText(now: Double) = clock?.let { c -> c.error(now)?.let { errorFigure(it.total, c.rate) } } ?: "–"
 

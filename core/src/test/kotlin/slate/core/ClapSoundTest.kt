@@ -27,4 +27,14 @@ class ClapSoundTest {
     @Test fun loudWithoutClicks() = ClapSound.entries.forEach {
         val s = it.samples(); assertTrue(s.maxOf { v -> abs(v.toInt()) } in 24_000..32_000, "$it"); assertEquals(0, s.first()); assertEquals(0, s.last())
     }
+
+    @Test fun lengthAndVolume() {
+        for (sound in ClapSound.entries) for (ms in Tone.LENGTHS) {
+            fun peak(percent: Int) = Tone(sound, ms, percent).samples().let { s -> assertEquals(48 * ms, s.size); assertEquals(0, s.last()); s.maxOf { abs(it.toInt()) } }
+            val full = peak(100); assertTrue(full >= 24_000); assertEquals(full / 2.0, peak(50).toDouble(), 2.0); assertEquals(full / 4.0, peak(25).toDouble(), 2.0)
+        }
+        assertEquals(1000.0, hz(Tone(ms = 40).samples(), 5, 35), 10.0); assertEquals(3875.0, hz(Tone(ClapSound.SWEEP, 160).samples(), 145, 155), 60.0)
+        assertContentEquals(ClapSound.TONE_1K.samples(), Tone().samples(), "as before until something is changed")
+        assertEquals(Tone(), Tone.of("gone", 7, 1000)); assertEquals(Tone(ClapSound.SWEEP, 40, 25), Tone.of("SWEEP", 40, 25))
+    }
 }

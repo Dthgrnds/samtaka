@@ -3,6 +3,22 @@ package slate.core
 import kotlin.math.*
 import kotlin.random.Random
 
+/** The sound as the user has set it. */
+data class Tone(val sound: ClapSound = ClapSound.DEFAULT, val ms: Int = 80, val percent: Int = 100) {
+    /** The phone's own volume is always at its top, so that the choice here gives the same loudness every time. */
+    fun samples(rate: Int = 48_000) = sound.samples(ms, rate).also { s -> if (percent < 100) for (i in s.indices) s[i] = (s[i] * percent / 100).toShort() }
+
+    companion object {
+        /** Two frames of film is 80 ms. Three steps each. */
+        val LENGTHS = listOf(40, 80, 160)
+        /** 50 % is 6 dB less, and 25 % is 12 dB less. */
+        val VOLUMES = listOf(25, 50, 100)
+        /** As saved; anything unknown gives the normal choice. */
+        fun of(sound: String?, ms: Int, percent: Int) =
+            Tone(ClapSound.entries.find { it.name == sound } ?: ClapSound.DEFAULT, ms.takeIf { it in LENGTHS } ?: 80, percent.takeIf { it in VOLUMES } ?: 100)
+    }
+}
+
 /**
  * The slate's sound, made to be heard by a camera's microphone from a phone's small speaker.
  * Both are at their best at 2 to 4 kHz, above the rumble of traffic and wind. The default, 1 kHz, is the user's choice.

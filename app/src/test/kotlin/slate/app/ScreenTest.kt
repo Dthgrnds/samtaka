@@ -61,11 +61,12 @@ class ScreenTest {
     }
 
     @Test fun soundIsChosenAndLockedWhileRecording() {
-        connect(); feed(5000); show(); assertEquals(ClapSound.TONE_1K, s.sound); s.chooseSound(ClapSound.CLAPPER); frames(); rule.onNodeWithText("Classic clapper").assertIsSelected(); shot("sounds")
-        rule.onNodeWithText("2–4 kHz, rising").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); assertEquals(ClapSound.SWEEP, s.sound)
-        assertEquals("remembered", ClapSound.SWEEP, Slate(ApplicationProvider.getApplicationContext<Application>()).sound)
+        connect(); feed(5000); show(); assertEquals(Tone(), s.tone); s.chooseTone(Tone(ClapSound.CLAPPER)); frames(); rule.onNodeWithText("Classic clapper").assertIsSelected(); shot("sounds")
+        rule.onNodeWithText("2–4 kHz, rising").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); assertEquals(ClapSound.SWEEP, s.tone.sound)
+        listOf("160 ms", "25 %").forEach { rule.onNodeWithText(it).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) }; val all = Tone(ClapSound.SWEEP, 160, 25); assertEquals(all, s.tone)
+        assertEquals("remembered", all, Slate(ApplicationProvider.getApplicationContext<Application>()).tone)
         repeat(4) { s.onFrame(Frame.of(0x92, 1), BleLink.clock()); s.onFrame(Frame.of(0x86, 0, 0, it, 0, 0, 0), BleLink.clock()) }; assertTrue(s.heard.recording(BleLink.clock()))
-        frames(); rule.onNodeWithText("1 kHz").assertIsNotEnabled(); s.chooseSound(ClapSound.TONE_1K); assertEquals(ClapSound.SWEEP, s.sound)
+        frames(); rule.onNodeWithText("1 kHz").assertIsNotEnabled(); s.chooseTone(Tone()); assertEquals(all, s.tone)
     }
 
     @Test @Config(qualifiers = "w360dp-h2600dp-port-420dpi") fun updates() {
@@ -132,6 +133,18 @@ class ScreenTest {
         connect(); feed(5000); s.open = true; show()
         rule.onRoot().performTouchInput { listOf(.02f to .5f, .98f to .5f, .02f to .9f, .5f to .5f, .5f to .2f).forEach { (x, y) -> down(percentOffset(x, y)); up() } }
         assertNull(s.frozen); assertTrue(s.open)
+    }
+
+    @Test fun leavingTheSlateTakesTwoBacksOrAHold() {
+        connect(); feed(5000); s.open = true; show(); shot("slate-opened"); rule.onNodeWithText("BACK").assertDoesNotExist()
+        rule.onNodeWithText("To leave: go back twice", substring = true).assertIsDisplayed()
+        rule.mainClock.advanceTimeBy(4500); frames(); rule.onNodeWithText("To leave", substring = true).assertDoesNotExist()
+        s.back(); frames(); assertTrue(s.open); rule.onNodeWithText("Go back once more", substring = true).assertIsDisplayed(); shot("slate-leaving")
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5)); s.back(); assertTrue("too late counts as the first", s.open)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1)); s.back(); assertFalse(s.open); assertNull(s.leaving)
+        s.open = true; frames(); val name = rule.onNodeWithContentDescription("Leave the slate")
+        name.performTouchInput { down(center) }; rule.mainClock.advanceTimeBy(700); name.performTouchInput { up() }; frames(); assertTrue("a short touch does nothing", s.open)
+        name.performTouchInput { down(center) }; rule.mainClock.advanceTimeBy(1200); frames(); assertFalse(s.open)
     }
 
     @Test fun lostContactRunsOnAndSaysSo() {

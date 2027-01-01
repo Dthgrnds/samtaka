@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Samtaka beta: download for Android</title>
-<meta name="claude:search" content="Beta test page for Samtaka, with a download of version 0.5.3 and install steps. Samtaka is a free digital timecode slate (clapperboard) app for Android that follows a Zoom F8n Pro recorder. A working slate can be clapped in the page: tone, flash and frozen timecode. Black slate with zebra stripes on warm paper with a faint hexagon pattern and the Tilvik T mark.">
+<meta name="claude:search" content="Beta test page for Samtaka, with a download of version 0.6.0 and install steps. Samtaka is a free digital timecode slate (clapperboard) app for Android that follows a Zoom F8n Pro recorder. A working slate can be clapped in the page: tone, flash and frozen timecode. Black slate with zebra stripes on warm paper with a faint hexagon pattern and the Tilvik T mark.">
 <meta name="description" content="Beta test of Samtaka, a digital slate for Android.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
@@ -29,17 +29,17 @@
 .get ol,.two ul{margin:0;padding-left:22px}.get li,.two li{margin:0 0 8px}.get p{margin:16px 0 0;font-size:15px;color:var(--soft)}details{grid-column:1/-1;font-size:15px}summary{cursor:pointer;font-weight:600;min-height:32px}code{overflow-wrap:anywhere}
 @media(max-width:760px){.get{grid-template-columns:1fr;padding:20px 18px}.dl{display:grid}}
 </style>
-<section class="get" id="download"><div><a class="dl" href="Samtaka-0.5.3.apk" download>Download Samtaka 0.5.3</a><p>1.1 MB. Android 8 or later.<br>Built 31 December 2026.</p></div>
+<section class="get" id="download"><div><a class="dl" href="Samtaka-0.6.0.apk" download>Download Samtaka 0.6.0</a><p>1.1 MB. Android 8 or later.<br>Built 1 January 2027.</p></div>
 <ol><li><b>Do you have version 0.3.0 or older? Uninstall it first.</b> The app now has its own permanent signing key, and Android will not update across the change. Share your drift reports before that, as claps and reports in the phone are lost. This happens only once.</li>
-<li><b>Keep the phone away from ears.</b> CLAP always plays at full volume.</li>
+<li><b>Keep the phone away from ears.</b> CLAP is loud, whatever volume the phone is set to. You can choose 25 or 50 % in the app.</li>
 <li>Open this page on the phone and tap Download.</li>
 <li>Open the file. Android asks if your browser may install apps. Allow it, go back and tap Install.</li>
 <li>Google Play Protect may warn that it does not know the app. That is expected for an app outside Google Play.</li>
 <li>When the app is installed, turn the browser's permission to install apps off again.</li></ol>
-<details><summary>Check that the file is ours</summary><p>SHA-256: <code>3deb2c72f8f0b31e5f47407a1ff460d7afb378670db8311fded1ba672e2200c3</code></p></details></section>
-<h2>Try it here first</h2><p>This is version 0.5.3 with a simulated recorder. Lose contact, let an hour pass, and see how the drift is measured.</p>
+<details><summary>Check that the file is ours</summary><p>SHA-256: <code>cbae76154ac137d5266cf3de2c978e447cd653b620823ab7c5a3d1a49bffb1c9</code></p></details></section>
+<h2>Try it here first</h2><p>This is version 0.6.0 with a simulated recorder. Lose contact, let an hour pass, and see how the drift is measured.</p>
 
-<iframe id="emu" title="Samtaka 0.5.3 with a simulated recorder" src="samtaka-0.5.3.html" style="border:0;width:100%;height:2200px;display:block"></iframe>
+<iframe id="emu" title="Samtaka 0.6.0 with a simulated recorder" src="samtaka-0.6.0.html" style="border:0;width:100%;height:2200px;display:block"></iframe>
 <style>
 section.s{padding-top:60px}.moment{display:grid;grid-template-columns:96px repeat(7,1fr);gap:8px 4px;align-items:center;margin:22px 0 10px;font-weight:700}
 .moment i{display:block;height:62px;background:#0a0a0a;border:2px solid #0a0a0a;border-radius:4px}.moment i.w{background:#fff}
@@ -70,8 +70,8 @@ section.s{padding-top:60px}.moment{display:grid;grid-template-columns:96px repea
 </style>
 <section class="s two">
 <div><h2>What we need to know</h2><ul><li>Does it find your F8n Pro and show its timecode?</li><li>Is the timecode the same as on the recorder? Film the phone and the recorder together, at a high frame rate if you can.</li><li>Is the tone easy to see in the camera's sound, and from how far away?</li><li>Leave the recorder for half an hour or more and connect again. What does the drift report say?</li><li>Does it work with an F6 and a BTA-1?</li><li>What did you expect that did not happen?</li></ul></div>
-<div><h2>How to report</h2><p>Write to <a href="mailto:hello@samtaka.app">hello@samtaka.app</a>. Tell us your phone model and Android version. If the timecode was wrong, tap Share log at the bottom of the app's first screen and attach the file. It holds timecodes, arrival times, claps with scene and take, and your phone model.</p></div>
-<div><h2>New since 0.1.0</h2><ul><li>Four sounds: 1 kHz, 3 kHz, rising from 2 to 4 kHz, and a classic clapper. Always at full volume.</li><li>The error in frames, and a sign for where the frame rate comes from.</li><li>A report on how far the clocks drifted while the recorder was away.</li><li>White slate, Zoom F6 with a BTA-1, and a check for updates.</li><li>You still type scene and take yourself.</li></ul></div>
+<div><h2>How to report</h2><p>Write on <a href="https://discord.gg/vY9xqfrtb" target="_blank" rel="noopener">our Discord</a>. Tell us your phone model and Android version. If the timecode was wrong, tap Share log at the bottom of the app's first screen and attach the file. It holds timecodes, arrival times, claps with scene and take, and your phone model. Everyone in the Discord can see what you post, so look through the file first.</p></div>
+<div><h2>New since 0.1.0</h2><ul><li>Four sounds: 1 kHz, 3 kHz, rising from 2 to 4 kHz, and a classic clapper. Three lengths and three volumes.</li><li>No BACK button on the slate. Go back twice, or hold the name samtaka for a second.</li><li>The error in frames, and a sign for where the frame rate comes from.</li><li>A report on how far the clocks drifted while the recorder was away.</li><li>White slate, Zoom F6 with a BTA-1, and a check for updates.</li><li>You still type scene and take yourself.</li></ul></div>
 <div><h2>The figure in ms</h2><p>The slate shows its own estimated error. Green is less than half a frame, yellow less than one frame, red more or not known. It is an estimate until someone has measured it.</p></div>
 </section>
 <section class="s"><h2>Private by design</h2>

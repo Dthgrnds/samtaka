@@ -3,9 +3,9 @@ package slate.app
 import android.content.Context
 import android.media.*
 import android.os.*
-import slate.core.ClapSound
+import slate.core.Tone
 
-/** Plays the slate's sound at full volume, always from the built-in speaker, and then restores the volume. */
+/** Plays the slate's sound from the built-in speaker, with the phone's volume at its top, and then restores the volume. [Tone.percent] makes it weaker. */
 class Speaker(private val context: Context, private val note: (String) -> Unit = {}) {
     private val prefs = context.getSharedPreferences("slate", Context.MODE_PRIVATE)
     /** From the press until the sound leaves the speaker. Measured on this phone at every clap; the first one uses a common value. */
@@ -14,11 +14,11 @@ class Speaker(private val context: Context, private val note: (String) -> Unit =
     private var playing: AudioTrack? = null
     private var before = 0
 
-    fun play(sound: ClapSound) {
+    fun play(tone: Tone) {
         if (playing != null) return
         val audio = context.getSystemService(AudioManager::class.java) ?: return
         val pressed = System.nanoTime()
-        val samples = sound.samples(rate = RATE).copyOf(RATE * 350 / 1000) // silence after it, so there is time to measure
+        val samples = tone.samples(RATE).copyOf(RATE * 350 / 1000) // silence after it, so there is time to measure
         before = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0) } // refused in Do Not Disturb
         runCatching {

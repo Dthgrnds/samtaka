@@ -50,7 +50,8 @@ for about 12 seconds and reports:
 - The last 50 reports are kept, and can be shared as text.
 - In 540 simulated absences the drift was within the stated margin every time. A real recorder has not been measured yet.
 
-The slate can be black or white. The screen does not turn while the timecode is frozen.
+The slate can be black or white. The screen does not turn while the timecode is frozen. There is no button for leaving the slate: go back twice within
+4 seconds, or hold the name samtaka for a second.
 
 ## Updates
 
@@ -60,7 +61,8 @@ The daily check can be turned off. [Privacy](https://samtaka.app/privacy)
 
 ## The clap
 
-A sound of 80 ms from the built-in speaker: 1 kHz, 3 kHz, rising from 2 to 4 kHz, or a classic clapper. The phone needs some time before the
+A sound from the built-in speaker: 1 kHz, 3 kHz, rising from 2 to 4 kHz, or a classic clapper. It lasts 40, 80 or 160 ms, at 25, 50 or 100 % volume,
+whatever the phone's own volume is. 1 kHz, 80 ms and 100 % is the normal choice. The phone needs some time before the
 sound is heard. The app measures it at every clap, and the flash and the frozen timecode belong to the moment of the
 sound, not of the press. The first clap uses a common value, 60 ms. Claps are listed with timecode, error, scene, take and date.
 

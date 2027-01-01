@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Samtaka: timecode slate for Android</title>
-<meta name="claude:search" content="Website for Samtaka, a free digital timecode slate (clapperboard) app for Android that follows a Zoom F8n Pro recorder. Version 0.5.3 of the app can be tried in the page, with a simulated recorder. Black slate with zebra stripes on warm paper with a faint hexagon pattern and the Tilvik T mark.">
+<meta name="claude:search" content="Website for Samtaka, a free digital timecode slate (clapperboard) app for Android that follows a Zoom F8n Pro recorder. Version 0.6.0 of the app can be tried in the page, with a simulated recorder. Black slate with zebra stripes on warm paper with a faint hexagon pattern and the Tilvik T mark.">
 <meta name="description" content="A free digital slate for Android that runs on the timecode of your Zoom F8n Pro. In development.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
@@ -24,7 +24,7 @@
 <p><b>Not tested, needs a BTA-1 adapter</b></p><ul><li>Zoom F3</li><li>Zoom H6studio</li><li>Zoom H5studio</li><li>Zoom H6essential</li><li>Zoom H4essential</li><li>Zoom H2essential</li><li>Zoom H8</li><li>Zoom H3-VR</li><li>Zoom R20</li><li>Zoom Q8n-4K</li><li>LiveTrak L12next</li><li>LiveTrak L-20</li><li>LiveTrak L-20R</li></ul></div>
 <div class="gear"><p><b>Tested phones</b></p><ul><li>Google Pixel 8 Pro</li><li>Samsung Galaxy S22 5G</li><li>Samsung Galaxy S9</li></ul></div></div></section>
 
-<iframe id="emu" title="Samtaka 0.5.3 with a simulated recorder" src="samtaka-0.5.3.html" style="border:0;width:100%;height:2200px;display:block"></iframe>
+<iframe id="emu" title="Samtaka 0.6.0 with a simulated recorder" src="samtaka-0.6.0.html" style="border:0;width:100%;height:2200px;display:block"></iframe>
 <style>
 section.s{padding-top:60px}.moment{display:grid;grid-template-columns:96px repeat(7,1fr);gap:8px 4px;align-items:center;margin:22px 0 10px;font-weight:700}
 .moment i{display:block;height:62px;background:#0a0a0a;border:2px solid #0a0a0a;border-radius:4px}.moment i.w{background:#fff}
@@ -54,7 +54,7 @@ section.s{padding-top:60px}.moment{display:grid;grid-template-columns:96px repea
 @media(max-width:760px){.two{grid-template-columns:1fr;gap:36px}}
 </style>
 <section class="s two">
-<div><h2>Made to be held</h2><p>The stripes are where your fingers go. Touches there do nothing. CLAP is large enough to find without looking, and the volume keys do the same job. The BACK button is small, so that it is not pressed by mistake.</p></div>
+<div><h2>Made to be held</h2><p>The stripes are where your fingers go. Touches there do nothing. CLAP is large enough to find without looking, and the volume keys do the same job. There is no button for leaving the slate, so it cannot be pressed by mistake: go back twice, or hold the name samtaka.</p></div>
 <div><h2>A clock that keeps going</h2><p>The phone runs its own clock and keeps it locked to the recorder. If Bluetooth drops, the timecode runs on and a symbol tells you. The goal is to stay within one frame. That is still to be measured on real phones.</p></div>
 <div><h2>Shows that sound is rolling</h2><p>The red REC sign appears only when the recorder has confirmed that it is recording. The frame rate comes from the recorder. You fill in the rest.</p></div>
 <div><h2>Tells how far it drifted</h2><p>When the recorder has been away and comes back, Samtaka compares the two clocks and tells the difference in milliseconds, frames and ppm. Try it above: disconnect, let an hour pass, and connect again.</p></div>

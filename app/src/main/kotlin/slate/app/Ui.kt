@@ -61,7 +61,10 @@ fun SlateApp(s: Slate, onScan: () -> Unit, onShare: () -> Unit, onShareDrift: ()
 
 @Composable
 private fun SlateScreen(s: Slate, clock: () -> Double) {
-    BackHandler {} // only the BACK button leaves the slate
+    BackHandler { s.back() }
+    // Shown for a moment when the slate opens, and when back has been used once.
+    var said by remember { mutableStateOf(true) }
+    LaunchedEffect(s.leaving) { said = true; kotlinx.coroutines.delay(LEAVE_MS.toLong()); said = false }
     val shown by rememberShown(s, clock)
     val dark = s.dark != shown.flash
     val bg = if (dark) Color.Black else Color.White
@@ -71,7 +74,7 @@ private fun SlateScreen(s: Slate, clock: () -> Double) {
         if (wide) Column {
             Zebra(ink, Modifier.fillMaxWidth().height(34.dp))
             Row(Modifier.weight(1f)) {
-                Column(Modifier.width(84.dp).fillMaxHeight()) { Spacer(Modifier.height(40.dp)); BackArea(s, ink, Modifier.weight(1f).fillMaxWidth()); Box(Modifier.height(40.dp).padding(start = 5.dp)) { Logo(ink, 17.sp) } }
+                Column(Modifier.width(84.dp).fillMaxHeight(), Arrangement.Bottom) { LeaveLogo(s, ink, 17.sp, Modifier.padding(start = 5.dp)) }
                 Content(s, shown, ink, Modifier.weight(1f).fillMaxHeight())
                 ClapArea(s, ink, Modifier.width(150.dp).fillMaxHeight())
             }
@@ -79,13 +82,16 @@ private fun SlateScreen(s: Slate, clock: () -> Double) {
         } else Row {
             Zebra(ink, Modifier.width(30.dp).fillMaxHeight())
             Column(Modifier.weight(1f)) {
-                BackArea(s, ink, Modifier.fillMaxWidth().height(88.dp))
+                Spacer(Modifier.height(48.dp)) // the camera's place on many phones
                 Content(s, shown, ink, Modifier.weight(1f).fillMaxWidth())
                 ClapArea(s, ink, Modifier.fillMaxWidth().height(172.dp))
-                Row(Modifier.height(46.dp).padding(start = 8.dp)) { Logo(ink, 20.sp) }
+                LeaveLogo(s, ink, 20.sp, Modifier.padding(start = 8.dp))
             }
             Zebra(ink, Modifier.width(30.dp).fillMaxHeight())
         }
+        if (said) Text(if (s.leaving == null) "To leave: go back twice, or hold the name samtaka" else "Go back once more to leave the slate",
+            Modifier.align(Alignment.TopCenter).padding(top = if (wide) 38.dp else 44.dp, start = 40.dp, end = 40.dp).background(ink, RoundedCornerShape(8.dp)).padding(12.dp, 6.dp),
+            bg, 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
@@ -107,12 +113,11 @@ private fun Zebra(ink: Color, modifier: Modifier) = Canvas(modifier.clipToBounds
     }
 }
 
+/** Holding the name for a second leaves the slate, for phones where the back gesture is hard to reach. A tap does nothing. */
 @Composable
-private fun BackArea(s: Slate, ink: Color, modifier: Modifier) = Box(modifier, Alignment.Center) {
-    Box(Modifier.size(68.dp, 48.dp).border(1.dp, ink.copy(alpha = .5f), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { s.close() }, Alignment.Center) {
-        Text("BACK", color = ink.copy(alpha = .7f), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-    }
-}
+private fun LeaveLogo(s: Slate, ink: Color, size: TextUnit, modifier: Modifier) = Box(Modifier.heightIn(min = 48.dp)
+    .semantics { contentDescription = "Leave the slate"; role = Role.Button; onClick { s.close(); true } }
+    .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); if (withTimeoutOrNull(1000) { waitForUpOrCancellation(); true } == null) s.close() } }.then(modifier), Alignment.CenterStart) { Logo(ink, size) }
 
 /** Reacts when the finger lands, not when it lifts. */
 @Composable
@@ -224,6 +229,7 @@ private fun Home(s: Slate, onScan: () -> Unit, onShare: () -> Unit, onShareDrift
             Text(v.state, Modifier.weight(1f), fontWeight = FontWeight.Bold)
         }
         Button({ s.open = true }, Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(12.dp)) { Text("Open the slate", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+        Text("To leave the slate, go back twice, or hold the name samtaka for a second.", color = dim, fontSize = 14.sp)
         s.message?.let { Text(it, Modifier.fillMaxWidth().background(Color(0xFF3A2A00), RoundedCornerShape(8.dp)).padding(12.dp), Color(0xFFFFDC8A)) }
 
         s.updates.found?.let { r ->
@@ -295,9 +301,13 @@ private fun Home(s: Slate, onScan: () -> Unit, onShare: () -> Unit, onShareDrift
 
         title("Sound of the clap")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(ClapSound.TONE_1K to "1 kHz", ClapSound.TONE_3K to "3 kHz", ClapSound.SWEEP to "2–4 kHz, rising", ClapSound.CLAPPER to "Classic clapper").forEach { (k, t) -> FilterChip(s.sound == k, { s.chooseSound(k) }, { Text(t) }, enabled = !v.recording) }
+            listOf(ClapSound.TONE_1K to "1 kHz", ClapSound.TONE_3K to "3 kHz", ClapSound.SWEEP to "2–4 kHz, rising", ClapSound.CLAPPER to "Classic clapper").forEach { (k, t) -> FilterChip(s.tone.sound == k, { s.chooseTone(s.tone.copy(sound = k)) }, { Text(t) }, enabled = !v.recording) }
         }
-        Text("If the camera does not hear 1 kHz well, try 3 kHz, which most phones play louder, or the rising sound. A tap plays it, so it is locked while the recorder is recording.", color = dim, fontSize = 14.sp)
+        Text("Length", color = dim)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Tone.LENGTHS.forEach { n -> FilterChip(s.tone.ms == n, { s.chooseTone(s.tone.copy(ms = n)) }, { Text("$n ms") }, enabled = !v.recording) } }
+        Text("Volume", color = dim)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Tone.VOLUMES.forEach { n -> FilterChip(s.tone.percent == n, { s.chooseTone(s.tone.copy(percent = n)) }, { Text("$n %") }, enabled = !v.recording) } }
+        Text("If the camera does not hear 1 kHz well, try 3 kHz, which most phones play louder, or the rising sound. A longer sound is easier to hear. A tap plays it, so it is locked while the recorder is recording.", color = dim, fontSize = 14.sp)
 
         title("Frame rate")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
