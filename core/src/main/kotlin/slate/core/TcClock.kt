@@ -31,6 +31,11 @@ class TcClock(val rate: Rate) {
     /** Added by hand after filming the phone next to the recorder. Positive shows later timecode. */
     var calibrationMs = 0.0
 
+    /** Takes away the phone's known drift while the recorder is silent. The offset itself is never touched, so the drift can still be measured. */
+    var correction: Correction? = null
+    private fun alone(now: Double) = correction?.takeIf { now - (lastSampleAt ?: now) > CORRECT_AFTER_MS }
+    fun correctedMs(now: Double) = alone(now)?.ms(now) ?: 0.0
+
     val locked get() = lockedAt != null
     /** Has listened long enough for its best value, so that a drift can be measured against it. */
     fun mature(now: Double) = trips.size >= 5 && lockedAt?.let { now - it >= WINDOW_MS } ?: false
@@ -87,7 +92,7 @@ class TcClock(val rate: Rate) {
     }
 
     /** Timecode in ms, before it is cut to whole frames. */
-    fun exact(now: Double) = now - shown + calibrationMs
+    fun exact(now: Double) = now - shown - correctedMs(now) + calibrationMs
 
     /**
      * Not included: time the recorder spends before it sends, and the phone's screen. Both are constant,
@@ -96,7 +101,7 @@ class TcClock(val rate: Rate) {
     fun error(now: Double): Error? {
         val last = lastSampleAt ?: return null
         if (!locked) return null
-        return Error(delay(), trips.isNotEmpty(), spread, (now - last).coerceAtLeast(0.0) * DRIFT, abs(target - shown))
+        return Error(delay(), trips.isNotEmpty(), spread, alone(now)?.uncertainMs(now) ?: ((now - last).coerceAtLeast(0.0) * DRIFT), abs(target - shown))
     }
 
     companion object {
@@ -105,6 +110,7 @@ class TcClock(val rate: Rate) {
             target = a.target; shown = a.target; shownAt = a.at; spread = a.spread; lastSampleAt = a.at; lockedAt = a.at - SETTLE_MS
             if (a.delayMeasured) trips += Sample(a.at, a.delay * 2)
         }
+        const val CORRECT_AFTER_MS = 5000.0
         const val WINDOW_MS = 10_000.0
         const val TRIP_WINDOW_MS = 60_000.0
         const val SETTLE_MS = 3_000.0

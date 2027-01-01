@@ -88,6 +88,52 @@ function driftBetween(before, after, backAt) {
     changed: Math.abs(d) > 150 + away * 300e-6, clear: Math.abs(d) > uncertain }
 }
 
+/** The same as DriftCurve.kt: points are { celsius, spread, ppm, uncertain }. With 95 % certainty the next measurement falls within ± half. */
+class DriftCurve {
+  constructor(points) {
+    this.points = points
+    const normal = [30, 5, 3.5]
+    const raw = [[0.5, 0.15], [1, 0.35], [2, 0.3], [4, 0.15], [8, 0.05]].map(([s, prior]) => {
+      const m = [0, 1, 2].map(i => [0, 1, 2].map(j => i === j ? 1 / (normal[i] * normal[i]) : 0)), b = [0, 0, 0]
+      let fit = Math.log(prior) - normal.reduce((a, n) => a + Math.log(n), 0)
+      for (const p of points) {
+        const w = 1 / ((p.uncertain / 2) ** 2 + s * s), x = (p.celsius - 25) / 10, f = [1, x, x * x + (p.spread / 10) ** 2]
+        for (let i = 0; i < 3; i++) { b[i] += w * f[i] * p.ppm; for (let j = 0; j < 3; j++) m[i][j] += w * f[i] * f[j] }
+        fit += (Math.log(w) - w * p.ppm * p.ppm) / 2
+      }
+      const c = (i, j) => { const [a, e] = [0, 1, 2].filter(k => k !== i), [d, g] = [0, 1, 2].filter(k => k !== j); return (m[a][d] * m[e][g] - m[a][g] * m[e][d]) * ((i + j) % 2 ? -1 : 1) }
+      const det = [0, 1, 2].reduce((a, j) => a + m[0][j] * c(0, j), 0), cov = [0, 1, 2].map(i => [0, 1, 2].map(j => c(j, i) / det))
+      const mean = cov.map(r => r.reduce((a, v, j) => a + v * b[j], 0))
+      return { weight: fit - Math.log(det) / 2 + mean.reduce((a, v, i) => a + v * b[i], 0) / 2, s, mean, cov }
+    })
+    const best = Math.max(...raw.map(r => r.weight)), sum = raw.reduce((a, r) => a + Math.exp(r.weight - best), 0)
+    this.fits = raw.map(r => ({ ...r, weight: Math.exp(r.weight - best) / sum }))
+  }
+  at(celsius) {
+    const x = (celsius - 25) / 10, f = [1, x, x * x]
+    const each = this.fits.map(k => [k.mean.reduce((a, v, i) => a + v * f[i], 0), k.s * k.s + k.cov.reduce((a, r, i) => a + r.reduce((q, v, j) => q + f[i] * v * f[j], 0), 0)])
+    const ppm = this.fits.reduce((a, k, i) => a + k.weight * each[i][0], 0), half = 1.96 * Math.sqrt(this.fits.reduce((a, k, i) => a + k.weight * (each[i][1] + (each[i][0] - ppm) ** 2), 0))
+    return { ppm, half, low: ppm - half, high: ppm + half }
+  }
+}
+
+/** The chart as in DriftChart.kt, as SVG. Colours come from the page through currentColor. */
+function driftChart(curve, chosen, label) {
+  const W = 340, H = 238, left = 38, high = 26, low = H - 22, at = Array.from({ length: 91 }, (_, i) => i / 2), bands = at.map(c => curve.at(c))
+  const all = [0, ...curve.points.flatMap(p => { const b = curve.at(p.celsius); return [p.ppm - p.uncertain, p.ppm + p.uncertain, b.low, b.high] }), ...at.filter((_, i) => i % 10 === 0).map(c => curve.at(c).ppm)]
+  const bottom = Math.floor(Math.min(...all) / 5) * 5 - 5, top = Math.max(Math.ceil(Math.max(...all) / 5) * 5 + 5, bottom + 20)
+  const x = c => +(left + (W - left) * c / 45).toFixed(1), y = p => +(low - (low - high) * (p - bottom) / (top - bottom)).toFixed(1), step = [5, 10, 20, 50, 100, 200].find(s => (top - bottom) / s <= 5.5)
+  const text = (X, Y, s, a = 'middle') => `<text x="${X}" y="${Y}" text-anchor="${a}" font-size="12" style="fill:currentColor;stroke:none" opacity=".7">${s}</text>`, line = k => bands.map((b, i) => `${x(at[i])},${y(b[k])}`)
+  let s = text(0, 11, 'ppm', 'start')
+  for (let p = Math.ceil(bottom / step) * step; p <= top; p += step) s += `<path d="M${left} ${y(p)}H${W}" stroke="currentColor" opacity="${p ? 0.2 : 0.55}"/>` + text(left - 6, y(p) + 4, p > 0 ? '+' + p : p, 'end')
+  for (let c = 0; c <= 45; c += 10) s += text(x(c), H - 5, c + '°')
+  s += `<svg x="${left}" y="${high}" width="${W - left}" height="${low - high}" viewBox="${left} ${high} ${W - left} ${low - high}"><polygon points="${[...line('high'), ...line('low').reverse()].join(' ')}" fill="currentColor" opacity=".13"/>`
+  for (const k of ['high', 'low']) s += `<polyline points="${line(k).join(' ')}" fill="none" stroke="currentColor" opacity=".7" stroke-width="1.5" stroke-dasharray="5 4"/>`
+  s += `<polyline points="${line('ppm').join(' ')}" fill="none" stroke="currentColor" stroke-width="2"/><path d="M${x(chosen)} ${high}V${low}" stroke="currentColor"/>`
+  for (const p of curve.points) s += `<path d="M${x(p.celsius)} ${y(p.ppm - p.uncertain)}V${y(p.ppm + p.uncertain)}" stroke="currentColor" stroke-width="2"/><circle cx="${x(p.celsius)}" cy="${y(p.ppm)}" r="5" fill="currentColor"/>`
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:480px;display:block" role="img" aria-label="${label}">${s}</svg></svg>`
+}
+
 /** A recorder and a radio link with known faults. */
 class SimRecorder {
   constructor(rate, startIndex) { Object.assign(this, { rate, minDelay: 8, jitter: 25, loss: 0.05, ppm: 8, base: startIndex * rate.ms, start: null, nextSend: 0, air: [] }) }
@@ -113,4 +159,4 @@ class SimRecorder {
     return here
   }
 }
-if (typeof module !== 'undefined') module.exports = { RATES, TcClock, SimRecorder, driftBetween }
+if (typeof module !== 'undefined') module.exports = { RATES, TcClock, SimRecorder, driftBetween, DriftCurve }

@@ -68,6 +68,32 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
     private var real = false
     private var backAt: Double? = null
     private var estimate = 0.0
+    private var corrected = 0.0
+    private val heat = Heat(app)
+    /** For those who want to measure their own phone: temperatures, a curve, and a correction. */
+    var dieHard by mutableStateOf(prefs.getBoolean("dieHard", false)); private set
+    var correcting by mutableStateOf(prefs.getBoolean("correcting", false)); private set
+    /** The phone's temperature now. */
+    var celsius by mutableStateOf<Double?>(null); private set
+    /** Tells recorders apart without keeping their address in a report. */
+    private val recorderKey get() = recorder?.let { Integer.toHexString(it.first.hashCode()) }
+    val curve by derivedStateOf { DriftCurve(drifts.filter(::onCurve).mapNotNull { CurvePoint.of(it.drift, it.conditions) }) }
+    /** The curve belongs to this phone and the recorder used last. Timecode from outside says nothing about the recorder's own clock. */
+    fun onCurve(r: DriftReport) = r.conditions?.recorder == key && r.external != true
+    private var key by mutableStateOf<String?>(null)
+    fun chooseDieHard(v: Boolean) { dieHard = v; prefs.edit().putBoolean("dieHard", v).apply(); if (!v) heat.stop(); warm() }
+    fun chooseCorrecting(v: Boolean) { correcting = v; prefs.edit().putBoolean("correcting", v).apply(); warm() }
+    fun leaveOut(r: DriftReport) { val i = drifts.indexOf(r); val c = r.conditions ?: return; if (i < 0) return; drifts[i] = r.copy(conditions = c.copy(leftOut = !c.leftOut)); keepDrifts(); warm() }
+    private fun keepDrifts() = prefs.edit().putString("drifts", drifts.joinToString("\n", transform = DriftReport::line)).apply()
+    /** Reads the temperature now and then, and lets the slate use it. */
+    fun warm() {
+        key = recorderKey
+        if (!dieHard) { celsius = null; clock?.correction = null; return }
+        celsius = heat.celsius()
+        if (real && recorder != null && clock != null) heat.keep(link == Link.CONNECTED && away == null)
+        val c = clock ?: return; val since = c.lastSampleAt ?: return
+        c.correction = if (correcting && real && !renewing && BleLink.clock() - since > TcClock.CORRECT_AFTER_MS || correcting && renewing && c.correction != null) Correction(curve, heat.readings(), since) else null
+    }
     /** Where the clock was when contact was lost. Null when there is nothing to measure. */
     var away by mutableStateOf<Anchor?>(null); private set
     val drifts = mutableStateListOf<DriftReport>().apply { prefs.getString("drifts", "").orEmpty().lines().mapNotNull(DriftReport::of).forEach { add(it) } }
@@ -75,7 +101,7 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
     val alone get() = link == Link.NONE && real && clock?.locked == true
     val measuring get() = link == Link.CONNECTED && away != null
 
-    init { restore() }
+    init { restore(); warm(); viewModelScope.launch { while (true) { delay(10_000); warm() } } }
     private val log = ArrayDeque<String>()
 
     val rate get() = manualRate ?: heard.rate ?: Rate.F25
@@ -123,10 +149,11 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
         // A blink of the contact says nothing about the clocks.
         if (d == null || d.awayMs < 10_000) return
         val time = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
-        val r = DriftReport(time, recorder?.second ?: t("unknown"), heard.external, d, estimate)
+        val r = DriftReport(time, recorder?.second ?: t("unknown"), heard.external, d, estimate,
+            if (dieHard) Conditions.during(heat.readings(), before.at, backAt ?: now, corrected, recorderKey.orEmpty()) else null)
         drifts.add(0, r); if (drifts.size > 50) drifts.removeAt(drifts.lastIndex)
-        prefs.edit().putString("drifts", drifts.joinToString("\n", transform = DriftReport::line)).apply()
-        note("DRIFT " + r.line())
+        keepDrifts(); warm()
+        note("DRIFT " + r.copy(conditions = null).line())
     }
 
     fun shareDrift(): Intent = Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, t("Samtaka drift report"))
@@ -174,7 +201,7 @@ class Slate(app: Application) : AndroidViewModel(app), BleLink.Listener {
     fun release() { job?.cancel(); if (link == Link.CONNECTED) lost(); sim = null; if (link == Link.SIMULATED) link = Link.NONE else ble.disconnect() }
 
     private fun sample(at: Double, index: Long) {
-        if (backAt == null) { backAt = at; estimate = clock?.error(at)?.total ?: 0.0 }
+        if (backAt == null) { backAt = at; estimate = clock?.error(at)?.total ?: 0.0; corrected = clock?.correctedMs(at) ?: 0.0 }
         fun new() = TcClock(rate).also { it.calibrationMs = calibration.toDouble() }
         if (renewing) {
             val n = next ?: new().also { next = it }

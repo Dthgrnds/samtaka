@@ -62,6 +62,11 @@ small{font-size:14px;display:block;margin-top:8px}[hidden]{display:none}
 <label>Messages sent again <output id="lossO"></output><input id="loss" type="range" min="0" max="80" value="5"></label></section>
 <section><h2>Drift without the recorder</h2><p id="driftNow"></p><div class="row"><button id="off">Disconnect</button><button id="hour">Let 1 hour pass</button></div><div id="report" role="status"></div>
 <small>Set how fast the recorder's clock runs above. + means that the phone runs fast. ppm is millionths: 1 ppm is 3.6 ms an hour.</small></section>
+<section><h2>Die hard mode</h2><p>For those who want to measure their own phone. The app reads the phone's temperature during each absence and learns how fast its clock runs when it is cold or warm.</p>
+<div id="curve"></div><label>Temperature <output id="hardO"></output><input id="hard" type="range" min="0" max="45" value="23"></label><p id="hardSays" role="status"></p>
+<small>Only here: add made-up measurements, and see how the limits change. In the app, each takes two hours or more.</small>
+<div class="row"><button data-m="8">Fridge, 8 °C</button><button data-m="23">Room, 23 °C</button><button data-m="33">Warm, 33 °C</button><button id="hardClear">Clear</button></div>
+<small>The line is the most likely drift. The dashed lines hold 95 % of the next measurements. In the app, the slate can use the curve to correct itself while it runs alone.</small></section>
 <section><h2>Error</h2><dl><dt>Radio delay</dt><dd id="e1"></dd><dt>Spread between messages</dt><dd id="e2"></dd><dt>Drift since the last message</dt><dd id="e3"></dd><dt>Correction in progress</dt><dd id="e4"></dd>
 <dt class="sum">Estimated by the slate</dt><dd class="sum" id="e5"></dd><dt>Actual, known only here</dt><dd id="e6"></dd></dl>
 <canvas id="graph" role="img" aria-label="Actual error inside the estimated limits, last 30 seconds"></canvas><small>Line: actual error. Grey: the slate's estimate. Last 30 seconds. A real recorder also has a delay of its own, which the slate cannot see.</small></section>
@@ -229,4 +234,14 @@ function tick() {
   requestAnimationFrame(tick)
 }
 restart(); tick()
-}</script></body></html>
+// Die hard mode, as in DieHard.kt, with made-up measurements.
+let hardPoints = []
+function hardDraw() {
+  const c = +$('hard').value, curve = new DriftCurve(hardPoints), b = curve.at(c), sign = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1)
+  const words = `At ${c} °C the phone drifts ${sign(b.ppm)} ppm. With 95 % certainty the next measurement falls between ${sign(b.low)} and ${sign(b.high)}.`
+  $('hardO').textContent = c + ' °C'; $('curve').innerHTML = hardPoints.length ? driftChart(curve, c, 'Drift over temperature. ' + words) : ''; $('hardSays').textContent = hardPoints.length ? words : 'Nothing measured yet.'
+}
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const c = +b.dataset.m + Math.random() * 4 - 2; hardPoints.push({ celsius: c, spread: .5, ppm: 19 - .03 * (c - 25) ** 2 + Math.random() * 2 - 1, uncertain: 1.2 }); hardDraw() })
+$('hardClear').onclick = () => { hardPoints = []; hardDraw() }; $('hard').oninput = hardDraw; hardDraw()
+}
+</script></body></html>

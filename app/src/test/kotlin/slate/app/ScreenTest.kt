@@ -48,7 +48,7 @@ class ScreenTest {
         SWEDISH.forEach { (en, sv) -> org.junit.Assert.assertEquals(en, en.split("%s").size, sv.split("%s").size) }
     }
     /** English also on a Swedish phone, until Swedish is chosen. */
-    @Test @Config(qualifiers = "sv-w360dp-h2800dp-port-420dpi") fun chooseSwedish() {
+    @Test @Config(qualifiers = "sv-w360dp-h3600dp-port-420dpi") fun chooseSwedish() {
         connect(); feed(5000); show(); rule.onNodeWithText("In sync with the recorder").assertExists()
         rule.onNodeWithText("Svenska").performClick(); frames()
         rule.onNodeWithText("I synk med inspelaren").assertExists(); rule.onNodeWithText("Öppna klappan").assertExists(); shot("home-swedish")
@@ -87,7 +87,7 @@ class ScreenTest {
         frames(); rule.onNodeWithText("1 kHz").assertIsNotEnabled(); s.chooseTone(Tone()); assertEquals(all, s.tone)
     }
 
-    @Test @Config(qualifiers = "w360dp-h2600dp-port-420dpi") fun updates() {
+    @Test @Config(qualifiers = "w360dp-h3600dp-port-420dpi") fun updates() {
         var answer: String? = null
         s.updates = Updates(ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("u", 0), 1, "Samtaka", "samtaka.app", { answer }, { 9 * Updates.DAY_MS }, { it() }, { it() })
         show(); rule.onNodeWithText("Check for updates?").assertIsDisplayed(); shot("update-question"); rule.onNodeWithText("No").performClick(); frames(); rule.onNodeWithText("Check for updates?").assertDoesNotExist()
@@ -126,6 +126,35 @@ class ScreenTest {
         assertEquals("2 h 0 min", duration(r.drift.awayMs)); assertEquals(r, DriftReport.of(r.line())); assertTrue(r.text(), "ran behind by" in r.text() && "was enough" in r.text())
         assertEquals("remembered", r, Slate(ApplicationProvider.getApplicationContext<Application>()).drifts.single())
         frames(); rule.onNodeWithText("Drift rate").assertIsDisplayed(); rule.onNodeWithText("Share drift report").assertIsDisplayed(); shot("drift"); println(r.text())
+    }
+
+    private val MINE = "F8:00:12:34:56:78"
+    private val app get() = ApplicationProvider.getApplicationContext<Application>()
+    private fun warmth(c: Double) { @Suppress("DEPRECATION") app.sendStickyBroadcast(android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED).putExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, (c * 10).toInt())) }
+    /** Two hours away at [c] degrees. The alarm reads the phone, as when the app is closed. */
+    private fun absence(c: Double) {
+        s.onClosed("Connection lost."); warmth(c)
+        repeat(12) { ShadowSystemClock.advanceBy(Duration.ofMinutes(10)); Heat(app).wake() }; s.warm()
+    }
+
+    @Test @Config(qualifiers = "w360dp-h3000dp-port-420dpi") fun dieHardMode() {
+        warmth(22.0); s.chooseDieHard(true); connect(MINE); feedDrifting(15_000, 10.0); s.warm(); absence(21.0); connect(MINE); feedDrifting(18_000, 10.0)
+        val c = s.drifts.single().conditions!!; assertEquals(21.0, c.celsius, .2); assertTrue(c.known); assertEquals(0.0, c.correctedMs, 0.0); assertEquals(1, s.curve.points.size)
+        s.chooseCorrecting(true); s.warm(); absence(23.0); assertEquals("one measurement corrects nothing", 0.0, s.clock!!.correctedMs(BleLink.clock()), 0.0); connect(MINE); feedDrifting(18_000, 10.0)
+        assertEquals(2, s.curve.points.size); s.warm(); absence(22.0)
+        val now = BleLink.clock(); assertEquals("the phone is 10 ppm slow", -72.0, s.clock!!.correctedMs(now), 15.0); val claimed = s.clock!!.error(now)!!.drift; assertTrue("$claimed", claimed < 72)
+        connect(MINE); feedDrifting(18_000, 10.0); val r = s.drifts.first(); assertEquals("measured as before", -10.0, r.drift.ppm, 3.0); assertEquals(-72.0, r.conditions!!.correctedMs, 15.0); assertTrue(r.text(), "was enough" in r.text() && "Corrected by the app" in r.text())
+        assertFalse("the recorder's address is never shared", r.conditions!!.recorder in r.text()); assertEquals(r, DriftReport.of(r.line()))
+        show(); rule.onNodeWithText("Correct the slate while it runs by itself").assertExists(); shot("die-hard")
+        s.leaveOut(r); assertEquals(2, s.curve.points.size); frames(); rule.onNodeWithText("left out", substring = true).assertExists(); assertEquals("remembered", s.drifts.toList(), Slate(app).drifts.toList())
+        s.release(); s.onClosed(null); s.begin("B", "Another"); s.warm(); assertEquals("another recorder has its own curve", 0, s.curve.points.size)
+        s.chooseDieHard(false); assertTrue(Heat(app).readings().isEmpty()); Heat(app).wake(); assertTrue("the alarm stops", Heat(app).readings().isEmpty())
+    }
+
+    @Test @Config(qualifiers = "w360dp-h3000dp-port-420dpi") fun dieHardChart() {
+        warmth(24.0); s.chooseDieHard(true); connect(); feed(3000); s.warm(); val key = Integer.toHexString("A".hashCode())
+        listOf(8.2 to 8.4, 22.5 to 19.2, 34.1 to 15.8).forEachIndexed { i, (c, p) -> s.drifts.add(0, DriftReport("2027-01-0${i + 2} 15:01", "F8n Pro", false, Drift(Rate.F25, 7_200_000.0, p * 7.2, 9.0), 230.0, Conditions(c, 1.0, c - 2, c + 1, 10.0, .8, 0.0, key))) }
+        show(); shot("die-hard-chart"); s.chooseLanguage("sv"); frames(); shot("die-hard-swedish")
     }
 
     @Test fun driftSurvivesThatTheAppIsClosed() {

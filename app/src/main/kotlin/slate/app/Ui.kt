@@ -285,6 +285,9 @@ private fun Home(s: Slate, onScan: () -> Unit, onShare: () -> Unit, onShareDrift
             OutlinedButton(onShareDrift) { Text(if (s.drifts.size == 1) t("Share drift report") else t("Share all %s drift reports", s.drifts.size)) }
         }
 
+        title(t("Die hard mode"))
+        DieHard(s, v.recording)
+
         title(t("Estimated error"))
         v.error?.let { e ->
             listOf(t("Radio delay, %s", if (e.radioMeasured) t("half the fastest round trip") else t("not measured, assumed")) to e.radio, t("Spread between messages") to e.spread,
