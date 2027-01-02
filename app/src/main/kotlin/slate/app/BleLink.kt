@@ -17,6 +17,9 @@ import java.util.UUID
  * not delay the time stamps. The listener is called on the main thread.
  */
 @SuppressLint("MissingPermission") // The activity asks for permission before calling in.
+/** Android throws if Bluetooth is turned off at the same moment, instead of answering false. Null then. */
+internal inline fun <T> radio(f: () -> T): T? = try { f() } catch (e: RuntimeException) { android.util.Log.w("radio", e); null }
+
 class BleLink(private val context: Context, private val outer: Listener) {
     interface Listener {
         fun onFound(device: BluetoothDevice, name: String)
@@ -77,13 +80,13 @@ class BleLink(private val context: Context, private val outer: Listener) {
         endScan()
         val s = adapter?.bluetoothLeScanner ?: return listener.onScanFailed(t("Bluetooth is off."))
         scanner = s
-        s.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCallback)
+        radio { s.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCallback) } ?: run { scanner = null; listener.onScanFailed(t("Bluetooth is off.")) }
     }
 
     fun stopScan() { main.post { endScan() } }
 
     private fun endScan() {
-        if (bluetoothOn) scanner?.stopScan(scanCallback)
+        if (bluetoothOn) radio { scanner?.stopScan(scanCallback) }
         scanner = null
     }
 
@@ -112,8 +115,8 @@ class BleLink(private val context: Context, private val outer: Listener) {
         main.removeCallbacks(pumpLater)
         f6 = false; acks = 0; commands.clear(); busy = false; handshakeLeft = 0; nextWriteAt = 0
         parser.reset()
-        g?.disconnect()
-        g?.close()
+        radio { g?.disconnect() }
+        radio { g?.close() }
         if (notify && g != null) listener.onClosed(error)
     }
 
@@ -140,7 +143,8 @@ class BleLink(private val context: Context, private val outer: Listener) {
         }
         val frame = if (isAck) Zoom.ACK else commands.firstOrNull() ?: return
         val sentAt = clock()
-        if (!send(g, c, frame.toBytes())) {
+        val sent = radio { send(g, c, frame.toBytes()) } ?: return close(t("Bluetooth is off."), true)
+        if (!sent) {
             main.removeCallbacks(pumpLater)
             main.postDelayed(pumpLater, 10)
             return
@@ -198,7 +202,7 @@ class BleLink(private val context: Context, private val outer: Listener) {
             if (g !== gatt) return
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
-                if (!g.discoverServices()) close(t("Could not read the recorder's services."), true)
+                if (radio { g.discoverServices() } != true) close(t("Could not read the recorder's services."), true)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 close(t("Connection lost (code %s).", status), true)
             }
@@ -212,7 +216,7 @@ class BleLink(private val context: Context, private val outer: Listener) {
             found = Zoom.SERVICES.firstOrNull { s -> g.getService(UUID.fromString(s.service))?.let { it.getCharacteristic(UUID.fromString(s.notify)) != null && it.getCharacteristic(UUID.fromString(s.write)) != null } == true }
                 ?: return close(t("This device is not a recorder that Samtaka knows."), true)
             val notify = g.getService(UUID.fromString(found.service)).getCharacteristic(UUID.fromString(found.notify))
-            if (!subscribe(g, notify)) close(t("Could not subscribe to the recorder."), true)
+            if (radio { subscribe(g, notify) } != true) close(t("Could not subscribe to the recorder."), true)
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
