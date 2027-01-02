@@ -1,9 +1,9 @@
 {
-  "versionCode": 10,
-  "version": "0.6.1",
+  "versionCode": 11,
+  "version": "0.6.2",
   "url": "https://samtaka.app/beta/",
   "news": {
-    "en": "The app starts in English. Swedish can be chosen near the bottom of the start screen.",
-    "sv": "Appen finns nu på svenska. Välj det under Language, långt ner på startsidan."
+    "en": "Turning Bluetooth off while connected no longer closes the app. New, experimental: Die hard mode measures your phone's drift.",
+    "sv": "Appen stängs inte längre om Bluetooth slås av medan du är ansluten. Nytt, på prov: Die hard mode mäter telefonens drift."
   }
 }

@@ -18,3 +18,7 @@ p{margin:0 0 14px;max-width:66ch}
 footer{margin:64px clamp(16px,3vw,32px) 0;padding:18px 0 40px;border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:4px 28px;color:var(--soft);font-size:15px}
 footer p{flex:1 1 320px;margin:12px 0}
 .demo{display:inline-block;margin:18px 0 0;padding:4px 12px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;font-size:15px;font-weight:600}
+/* The pronunciation nobody could confirm. Point at it, tap it or tab to it. */
+.word{position:relative}.ipa{margin-left:10px;font:400 14px/1 system-ui,sans-serif;letter-spacing:0;white-space:nowrap}.ipa button{all:unset;box-sizing:border-box;padding:6px 0;color:#666;cursor:help}.ipa button:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+#ipa-tip{position:absolute;z-index:9;left:0;top:calc(100% + 2px);width:max-content;max-width:min(320px,calc(100vw - 96px));padding:11px 14px;border-radius:10px;background:var(--ink);color:#fff;font-size:14px;line-height:1.45;white-space:normal;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}#ipa-tip::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}#ipa-tip span{white-space:nowrap}#ipa-tip a{color:#fff;text-decoration:underline}.ipa:hover #ipa-tip,.ipa:focus-within #ipa-tip{visibility:visible;opacity:1}
+@media(prefers-reduced-motion:reduce){#ipa-tip{transition:none}}

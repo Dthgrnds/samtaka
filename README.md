@@ -53,6 +53,8 @@ for about 12 seconds and reports:
 The slate can be black or white. The screen does not turn while the timecode is frozen. There is no button for leaving the slate: go back twice within
 4 seconds, or hold the name samtaka for a second.
 
+**Die hard mode (experimental, from 0.6.2)** reads the phone's temperature while the recorder is away and draws how the drift changes with it, with 95 % limits. After two measurements it can also correct the slate while it runs by itself. It is off until you turn it on, near the bottom of the start screen. Check it against your recorder before you rely on it.
+
 ## Language
 
 The app starts in English, whatever language the phone uses. Swedish can be chosen near the bottom of the start screen.
